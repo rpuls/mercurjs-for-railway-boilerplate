@@ -51,7 +51,7 @@ export async function generateMetadata({
 
   const title = `${cat.name} Category`
   const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
+    process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"
   }`
   const canonical = `${baseUrl}/${locale}/categories/${cat.handle}`
 
@@ -67,10 +67,10 @@ export async function generateMetadata({
     },
     robots: { index: true, follow: true },
     openGraph: {
-      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"}`,
+      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"}`,
       description,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Storefront",
+      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom",
       type: "website",
     },
   }

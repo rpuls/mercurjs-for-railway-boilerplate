@@ -26,6 +26,8 @@ import { useLocation } from "react-router-dom"
 import { useMe } from "../../../hooks/api"
 
 import { useSearch } from "../../../providers/search-provider"
+import { BidRoomWordmark } from "../../common/logo-box/bidroom-wordmark"
+import { PoweredByGriffin } from "../../common/logo-box/powered-by-griffin"
 import { UserMenu } from "../user-menu"
 import { StripeIcon } from "../../../assets/icons/Stripe"
 import { ImageAvatar } from "../../common/image-avatar"
@@ -44,6 +46,7 @@ const MainSidebar = () => {
     <aside className="flex flex-1 flex-col justify-between overflow-y-auto">
       <div className="flex flex-1 flex-col">
         <div className="bg-ui-bg-subtle sticky top-0">
+          <BrandRow />
           <Header />
           <div className="px-3">
             <Divider variant="dashed" />
@@ -58,9 +61,29 @@ const MainSidebar = () => {
         </div>
         <div className="bg-ui-bg-subtle sticky bottom-0">
           <UserSection />
+          <SidebarAttribution />
         </div>
       </div>
     </aside>
+  )
+}
+
+const BrandRow = () => {
+  return (
+    <div className="flex items-center justify-center px-3 pb-2 pt-4">
+      <BidRoomWordmark size="md" className="text-ui-fg-base" />
+    </div>
+  )
+}
+
+const SidebarAttribution = () => {
+  return (
+    <div className="flex flex-col items-center px-3 pb-4">
+      <div className="w-full py-3">
+        <Divider variant="dashed" />
+      </div>
+      <PoweredByGriffin height={88} />
+    </div>
   )
 }
 

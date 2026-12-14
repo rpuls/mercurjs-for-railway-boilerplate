@@ -10,6 +10,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import * as z from "zod"
 import { Form } from "../../components/common/form"
 import AvatarBox from "../../components/common/logo-box/avatar-box"
+import { PoweredByGriffin } from "../../components/common/logo-box/powered-by-griffin"
 import { useSignUpForInvite } from "../../hooks/api/auth"
 import { useAcceptInvite } from "../../hooks/api/invites"
 import { isFetchError } from "../../lib/is-fetch-error"
@@ -125,6 +126,7 @@ export const Invite = () => {
             <InvalidView />
           )}
         </div>
+        <PoweredByGriffin className="mt-10" />
       </div>
     </div>
   )

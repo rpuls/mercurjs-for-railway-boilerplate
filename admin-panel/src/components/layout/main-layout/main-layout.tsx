@@ -22,6 +22,7 @@ import { Collapsible as RadixCollapsible } from "radix-ui";
 import { useTranslation } from "react-i18next";
 
 import { useStore } from "../../../hooks/api/store";
+import { GriffinWordmark } from "../../common/logo-box/griffin-wordmark";
 import { Skeleton } from "../../common/skeleton";
 import { INavItem, NavItem } from "../../layout/nav-item";
 import { Shell } from "../../layout/shell";
@@ -47,6 +48,7 @@ const MainSidebar = () => {
     <aside className="flex flex-1 flex-col justify-between overflow-y-auto">
       <div className="flex flex-1 flex-col">
         <div className="bg-ui-bg-subtle sticky top-0">
+          <BrandRow />
           <Header />
           <div className="px-3">
             <Divider variant="dashed" />
@@ -92,6 +94,14 @@ const Logout = () => {
         <span>{t("app.menus.actions.logout")}</span>
       </div>
     </DropdownMenu.Item>
+  );
+};
+
+const BrandRow = () => {
+  return (
+    <div className="flex items-center justify-center px-3 pb-2 pt-4">
+      <GriffinWordmark height={72} />
+    </div>
   );
 };
 

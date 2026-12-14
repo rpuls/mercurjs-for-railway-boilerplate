@@ -1,3 +1,5 @@
+import Image from "next/image"
+
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import footerLinks from "@/data/footerLinks"
 
@@ -61,7 +63,25 @@ export function Footer() {
       </div>
 
       <div className="py-6 border rounded-sm ">
-        <p className="text-md text-secondary text-center ">© 2024 Fleek</p>
+        <p className="text-md text-secondary text-center ">
+          © {new Date().getFullYear()} BidRoom
+        </p>
+        <div className="mt-3 flex justify-center">
+          <Image
+            src="/brand/griffin-powered-by-black.png"
+            alt="Powered by Griffin"
+            width={61}
+            height={24}
+            className="block dark:hidden"
+          />
+          <Image
+            src="/brand/griffin-powered-by-white.png"
+            alt="Powered by Griffin"
+            width={61}
+            height={24}
+            className="hidden dark:block"
+          />
+        </div>
       </div>
     </footer>
   )
