@@ -42,7 +42,7 @@ export const ProductCarousel = ({
                 width={700}
                 height={700}
                 quality={idx === 0 ? 85 : 70}
-                sizes="(min-width: 1024px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 640px, 100vw"
                 className="max-h-[700px] w-full h-auto aspect-square object-cover object-center object-center"
               />
             </div>

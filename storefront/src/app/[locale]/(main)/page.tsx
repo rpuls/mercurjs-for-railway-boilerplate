@@ -45,10 +45,12 @@ export async function generateMetadata({
     languages = { [toHreflang(locale)]: `${baseUrl}/${locale}` }
   }
 
-  const title = "Home"
+  const title = "New & Used Phone Auctions in Egypt"
   const description =
     "New and used phone auctions in Egypt. Buy and sell verified smartphones from trusted sellers on BidRoom."
-  const ogImage = "/B2C_Storefront_Open_Graph.png"
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"
+  const fullTitle = `${title} | ${siteName}`
+  const ogImage = "/images/hero/phones-hero.jpg"
   const canonical = `${baseUrl}/${locale}`
 
   return {
@@ -69,34 +71,27 @@ export async function generateMetadata({
       canonical,
       languages: {
         ...languages,
-        "x-default": baseUrl,
+        "x-default": `${baseUrl}/${locale}`,
       },
     },
     openGraph: {
-      title: `${title} | ${
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "BidRoom"
-      }`,
+      title: fullTitle,
       description,
       url: canonical,
-      siteName:
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "BidRoom",
+      siteName,
       type: "website",
       images: [
         {
           url: ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`,
-          width: 1200,
-          height: 630,
-          alt:
-            process.env.NEXT_PUBLIC_SITE_NAME ||
-            "BidRoom",
+          width: 1152,
+          height: 864,
+          alt: siteName,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`],
     },
@@ -122,13 +117,6 @@ export default async function Home({
 
   return (
     <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start text-primary">
-      <link
-        rel="preload"
-        as="image"
-        href="/images/hero/phones-hero.jpg"
-        imageSrcSet="/images/hero/phones-hero.jpg 700w"
-        imageSizes="(min-width: 1024px) 50vw, 100vw"
-      />
       {/* Organization JSON-LD */}
       <Script
         id="ld-org"

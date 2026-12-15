@@ -23,14 +23,14 @@ export const Hero = ({ image, heading, paragraph, buttons }: HeroProps) => {
         priority
         fetchPriority="high"
         quality={50}
-        sizes="(min-width: 1024px) 50vw, 100vw"
+        sizes="(min-width: 1280px) 640px, (min-width: 1024px) 50vw, 100vw"
       />
       <div className="w-full lg:order-2">
         <div className="border rounded-sm w-full px-6 flex items-end h-[calc(100%-144px)]">
           <div>
-            <h2 className="font-bold mb-6 uppercase display-md max-w-[652px] text-4xl md:text-5xl leading-tight">
+            <h1 className="font-bold mb-6 uppercase display-md max-w-[652px] text-4xl md:text-5xl leading-tight">
               {heading}
-            </h2>
+            </h1>
             <p className="text-lg mb-8">{paragraph}</p>
           </div>
         </div>
