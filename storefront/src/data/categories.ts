@@ -1,14 +1,10 @@
 export const primeCategories = {
-  menswear: 'Menswear',
-  womenswear: 'Womenswear',
-};
+  phones: "Phones",
+}
 
 export const categories = {
-  clothing: 'Clothing',
-  footwear: 'Footwear',
-  bags: 'Bags',
-  accessories: 'Accessories',
-  brands: 'Brands',
-  'new-in': 'New in',
-  sale: 'Sale',
-};
+  phones: "Phones",
+  apple: "Apple",
+  samsung: "Samsung",
+  xiaomi: "Xiaomi",
+}

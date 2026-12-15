@@ -1,10 +1,7 @@
 import {
-  BannerSection,
-  BlogSection,
   Hero,
   HomeCategories,
   HomeProductSection,
-  ShopByStyleSection,
 } from "@/components/sections"
 
 import type { Metadata } from "next"
@@ -50,7 +47,7 @@ export async function generateMetadata({
 
   const title = "Home"
   const description =
-    "Welcome to BidRoom! Create a modern marketplace that you own and customize in every aspect with high-performance, fully customizable storefront."
+    "New and used phone auctions in Egypt. Buy and sell verified smartphones from trusted sellers on BidRoom."
   const ogImage = "/B2C_Storefront_Open_Graph.png"
   const canonical = `${baseUrl}/${locale}`
 
@@ -121,14 +118,15 @@ export default async function Home({
   const siteName =
     process.env.NEXT_PUBLIC_SITE_NAME ||
     "BidRoom"
+  const isArabic = locale?.toLowerCase().startsWith("ar")
 
   return (
     <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start text-primary">
       <link
         rel="preload"
         as="image"
-        href="/images/hero/Image.jpg"
-        imageSrcSet="/images/hero/Image.jpg 700w"
+        href="/images/hero/phones-hero.jpg"
+        imageSrcSet="/images/hero/phones-hero.jpg 700w"
         imageSizes="(min-width: 1024px) 50vw, 100vw"
       />
       {/* Organization JSON-LD */}
@@ -161,13 +159,24 @@ export default async function Home({
       />
 
       <Hero
-        image="/images/hero/Image.jpg"
-        heading="Snag your style in a flash"
-        paragraph="Buy, sell, and discover pre-loved gems from the trendiest brands."
+        image="/images/hero/phones-hero.jpg"
+        heading={
+          isArabic
+            ? "مزادات موبايلات جديدة ومستعملة في مصر"
+            : "New and used phone auctions in Egypt"
+        }
+        paragraph={
+          isArabic
+            ? "اشترِ وبِع الهواتف الذكية الجديدة والمستعملة الموثوقة من بائعين معتمدين في جميع أنحاء مصر."
+            : "Buy and sell verified new and pre-owned smartphones from trusted sellers across Egypt."
+        }
         buttons={[
-          { label: "Buy now", path: "/categories" },
           {
-            label: "Sell now",
+            label: isArabic ? "تصفح الموبايلات" : "Browse phones",
+            path: `/${locale}/categories`,
+          },
+          {
+            label: isArabic ? "ابدأ البيع" : "Sell now",
             path:
               process.env.NEXT_PUBLIC_VENDOR_URL ||
               "https://vendor.mercurjs.com",
@@ -175,14 +184,17 @@ export default async function Home({
         ]}
       />
       <div className="px-4 lg:px-8 w-full">
-        <HomeProductSection heading="trending listings" locale={locale} home />
+        <HomeProductSection
+          heading={isArabic ? "أحدث العروض" : "Featured listings"}
+          locale={locale}
+          home
+        />
       </div>
       <div className="px-4 lg:px-8 w-full">
-        <HomeCategories heading="SHOP BY CATEGORY" />
+        <HomeCategories
+          heading={isArabic ? "تسوق حسب الفئة" : "SHOP BY CATEGORY"}
+        />
       </div>
-      <BannerSection />
-      <ShopByStyleSection />
-      <BlogSection />
     </main>
   )
 }

@@ -95,8 +95,9 @@ export const Register = () => {
   if (success)
     return (
       <div className="bg-ui-bg-subtle flex min-h-dvh w-dvw items-center justify-center">
-        <div className="mb-4 flex flex-col items-center">
-          <Heading>Thank You for registering!</Heading>
+        <div className="m-4 flex w-full max-w-[340px] flex-col items-center text-center">
+          <AvatarBox />
+          <Heading className="text-center">Thank you for registering!</Heading>
           <Text
             size="small"
             className="text-ui-fg-subtle text-center mt-2 max-w-[320px]"
@@ -105,19 +106,22 @@ export const Register = () => {
             confirmation email will be sent to you shortly.
           </Text>
 
-          <Link to="/login">
-            <Button className="mt-8">Back to login page</Button>
+          <Link to="/login" className="w-full">
+            <Button className="mt-8 w-full !bg-zinc-950 !text-white hover:!bg-zinc-800 active:!bg-zinc-900 dark:!bg-zinc-100 dark:!text-zinc-950 dark:hover:!bg-white after:!hidden">
+              Back to login page
+            </Button>
           </Link>
+          <PoweredByGriffin width={104} className="mt-8" />
         </div>
       </div>
     )
 
   return (
     <div className="bg-ui-bg-subtle flex min-h-dvh w-dvw items-center justify-center">
-      <div className="m-4 flex w-full max-w-[280px] flex-col items-center">
+      <div className="m-4 flex w-full max-w-[340px] flex-col items-center">
         <AvatarBox />
-        <div className="mb-4 flex flex-col items-center">
-          <Heading>{t("register.title")}</Heading>
+        <div className="mb-6 flex flex-col items-center gap-y-1 text-center">
+          <Heading className="text-center">{t("register.title")}</Heading>
           <Text size="small" className="text-ui-fg-subtle text-center">
             {t("register.hint")}
           </Text>
@@ -126,20 +130,21 @@ export const Register = () => {
           <Form {...form}>
             <form
               onSubmit={handleSubmit}
-              className="flex w-full flex-col gap-y-6"
+              className="flex w-full flex-col gap-y-5"
             >
-              <div className="flex flex-col gap-y-2">
+              <div className="flex flex-col gap-y-3">
                 <Form.Field
                   control={form.control}
                   name="name"
                   render={({ field }) => {
                     return (
                       <Form.Item>
+                        <Form.Label>Company name</Form.Label>
                         <Form.Control>
                           <Input
                             {...field}
-                            className="bg-ui-bg-field-component mb-2"
-                            placeholder="Company name"
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="Company or store name"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -152,11 +157,13 @@ export const Register = () => {
                   render={({ field }) => {
                     return (
                       <Form.Item>
+                        <Form.Label>{t("fields.email")}</Form.Label>
                         <Form.Control>
                           <Input
+                            autoComplete="email"
                             {...field}
-                            className="bg-ui-bg-field-component"
-                            placeholder={t("fields.email")}
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="name@example.com"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -169,13 +176,14 @@ export const Register = () => {
                   render={({ field }) => {
                     return (
                       <Form.Item>
-                        <Form.Label>{}</Form.Label>
+                        <Form.Label>{t("fields.password")}</Form.Label>
                         <Form.Control>
                           <Input
                             type="password"
+                            autoComplete="new-password"
                             {...field}
-                            className="bg-ui-bg-field-component"
-                            placeholder={t("fields.password")}
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="••••••••"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -188,13 +196,14 @@ export const Register = () => {
                   render={({ field }) => {
                     return (
                       <Form.Item>
-                        <Form.Label>{}</Form.Label>
+                        <Form.Label>Confirm password</Form.Label>
                         <Form.Control>
                           <Input
                             type="password"
+                            autoComplete="new-password"
                             {...field}
-                            className="bg-ui-bg-field-component"
-                            placeholder="Confirm Password"
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="••••••••"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -218,24 +227,30 @@ export const Register = () => {
                   {serverError}
                 </Alert>
               )}
-              <Button className="w-full" type="submit" isLoading={isPending}>
-                Sign up
+              <Button
+                className="w-full !bg-zinc-950 !text-white hover:!bg-zinc-800 active:!bg-zinc-900 dark:!bg-zinc-100 dark:!text-zinc-950 dark:hover:!bg-white after:!hidden"
+                type="submit"
+                isLoading={isPending}
+              >
+                Create account
               </Button>
             </form>
           </Form>
         </div>
-        <span className="text-ui-fg-muted txt-small my-6">
-          <Trans
-            i18nKey="register.alreadySeller"
-            components={[
-              <Link
-                to="/login"
-                className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-none"
-              />,
-            ]}
-          />
-        </span>
-        <PoweredByGriffin />
+        <div className="mt-6 flex flex-col items-center text-center">
+          <span className="text-ui-fg-subtle txt-small">
+            <Trans
+              i18nKey="register.alreadySeller"
+              components={[
+                <Link
+                  to="/login"
+                  className="text-ui-fg-interactive transition-fg hover:text-ui-fg-interactive-hover focus-visible:text-ui-fg-interactive-hover font-medium outline-none"
+                />,
+              ]}
+            />
+          </span>
+        </div>
+        <PoweredByGriffin width={104} className="mt-8" />
       </div>
     </div>
   )

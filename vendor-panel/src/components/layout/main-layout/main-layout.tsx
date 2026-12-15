@@ -59,7 +59,7 @@ const MainSidebar = () => {
           </div>
           <UtilitySection />
         </div>
-        <div className="bg-ui-bg-subtle sticky bottom-0">
+        <div className="bg-ui-bg-subtle sticky bottom-0 shrink-0">
           <UserSection />
           <SidebarAttribution />
         </div>
@@ -78,11 +78,11 @@ const BrandRow = () => {
 
 const SidebarAttribution = () => {
   return (
-    <div className="flex flex-col items-center px-3 pb-4">
-      <div className="w-full py-3">
+    <div className="flex flex-col items-center px-3 pb-6">
+      <div className="w-full py-2.5">
         <Divider variant="dashed" />
       </div>
-      <PoweredByGriffin height={88} />
+      <PoweredByGriffin width={104} />
     </div>
   )
 }
@@ -91,7 +91,7 @@ const Header = () => {
   const { seller } = useMe()
 
   const name = seller?.name || ""
-  const fallback = seller?.photo || "M"
+  const fallback = seller?.photo || "B"
 
   return (
     <div className="w-full p-3 p-0.5 pr-2 bg-ui-bg-subtle grid w-full grid-cols-[24px_1fr_15px] items-center gap-x-3">

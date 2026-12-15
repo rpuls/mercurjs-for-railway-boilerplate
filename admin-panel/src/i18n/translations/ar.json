@@ -118,7 +118,7 @@
     "close": "إغلاق",
     "showMore": "عرض المزيد",
     "continue": "متابعة",
-    "continueWithEmail": "متابعة بالبريد الإلكتروني",
+    "continueWithEmail": "تسجيل الدخول",
     "idCopiedToClipboard": "تم نسخ المعرف إلى الحافظة",
     "addReason": "إضافة سبب",
     "addNote": "إضافة ملاحظة",
@@ -2613,7 +2613,7 @@
     }
   },
   "login": {
-    "forgotPassword": "نسيت كلمة المرور؟ - <0>إعادة تعيين</0>",
+    "forgotPassword": "نسيت كلمة المرور؟ <0>إعادة تعيين</0>",
     "title": "مرحباً بك في Griffin",
     "hint": "سجل الدخول للوصول إلى منطقة الحساب"
   },
@@ -2622,12 +2622,12 @@
     "hint": "أنشئ حسابك أدناه",
     "backToLogin": "العودة إلى تسجيل الدخول",
     "createAccount": "إنشاء حساب",
-    "alreadyHaveAccount": "هل لديك حساب بالفعل؟ - <0>تسجيل الدخول</0>",
+    "alreadyHaveAccount": "هل لديك حساب بالفعل؟ <0>تسجيل الدخول</0>",
     "emailTooltip": "لا يمكن تغيير بريدك الإلكتروني. إذا كنت ترغب في استخدام بريد إلكتروني آخر، يجب إرسال دعوة جديدة.",
     "invalidInvite": "الدعوة غير صالحة أو انتهت صلاحيتها.",
     "successTitle": "تم تسجيل حسابك بنجاح",
-    "successHint": "ابدأ باستخدام مدوسا الآن.",
-    "successAction": "ابدأ مدوسا",
+    "successHint": "ابدأ باستخدام Griffin Admin الآن.",
+    "successAction": "ابدأ Griffin Admin",
     "invalidTokenTitle": "رمز الدعوة غير صالح",
     "invalidTokenHint": "حاول طلب رابط دعوة جديد.",
     "passwordMismatch": "كلمات المرور غير متطابقة",
