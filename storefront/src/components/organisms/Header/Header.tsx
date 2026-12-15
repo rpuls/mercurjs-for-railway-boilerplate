@@ -47,7 +47,10 @@ export const Header = async () => {
           </div>
         </div>
         <div className="flex lg:justify-center lg:w-1/3 items-center pl-4 lg:pl-0">
-          <LocalizedClientLink href="/" className="text-2xl font-bold">
+          <LocalizedClientLink
+            href="/"
+            className="text-primary text-3xl lg:text-[32px] font-extrabold tracking-tight leading-none"
+          >
             BidRoom
           </LocalizedClientLink>
         </div>

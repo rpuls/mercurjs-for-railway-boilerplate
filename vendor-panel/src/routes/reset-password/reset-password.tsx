@@ -317,7 +317,11 @@ export const ResetPassword = () => {
                   </div>
                 </Alert>
               )}
-              <Button className="w-full" type="submit" isLoading={isPending}>
+              <Button
+                className="w-full !bg-zinc-950 !text-white hover:!bg-zinc-800 active:!bg-zinc-900 dark:!bg-zinc-100 dark:!text-zinc-950 dark:hover:!bg-white after:!hidden"
+                type="submit"
+                isLoading={isPending}
+              >
                 {t("resetPassword.sendResetInstructions")}
               </Button>
             </form>
