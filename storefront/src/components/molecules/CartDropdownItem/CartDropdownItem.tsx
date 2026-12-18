@@ -29,7 +29,6 @@ export const CartDropdownItem = ({
             width={80}
             height={90}
             className="w-[80px] h-[90px] object-cover rounded-xs"
-            priority
           />
         ) : (
           <Image

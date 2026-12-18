@@ -42,10 +42,9 @@ export async function generateMetadata({
     languages = { [toHreflang(locale)]: `${baseUrl}/${locale}/categories` }
   }
 
-  const title = "All Products"
-  const description = `Browse all products on ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"
-  }`
+  const title = "Used & New Phones in Egypt"
+  const description =
+    "Browse new and pre-owned phones from verified sellers across Egypt — iPhone, Samsung, Xiaomi and more, priced in EGP on BidRoom."
   const canonical = `${baseUrl}/${locale}/categories`
 
   return {
@@ -53,7 +52,7 @@ export async function generateMetadata({
     description,
     alternates: {
       canonical,
-      languages: { ...languages, "x-default": `${baseUrl}/categories` },
+      languages: { ...languages, "x-default": `${baseUrl}/${locale}/categories` },
     },
     robots: { index: true, follow: true },
     openGraph: {

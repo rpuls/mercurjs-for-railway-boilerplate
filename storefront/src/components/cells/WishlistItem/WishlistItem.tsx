@@ -47,7 +47,6 @@ export const WishlistItem = ({
                 width={360}
                 height={360}
                 className="object-cover aspect-square w-full object-center h-full lg:group-hover:-mt-14 transition-all duration-300 rounded-xs"
-                priority
               />
             ) : (
               <Image

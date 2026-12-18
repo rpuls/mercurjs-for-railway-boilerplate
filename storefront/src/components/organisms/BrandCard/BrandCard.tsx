@@ -14,6 +14,7 @@ export function BrandCard({ brand }: BrandCardProps) {
           src={decodeURIComponent(brand.logo)}
           alt={brand.name}
           fill
+          sizes="200px"
           className="object-contain brightness-0 invert"
         />
       </div>

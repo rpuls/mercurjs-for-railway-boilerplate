@@ -17,7 +17,9 @@ export const metadata: Metadata = {
     template: `%s | ${process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"}`,
     default: process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom",
   },
-  description: process.env.NEXT_PUBLIC_SITE_DESCRIPTION || "BidRoom",
+  description:
+    process.env.NEXT_PUBLIC_SITE_DESCRIPTION ||
+    "New and used phone auctions in Egypt. Buy and sell verified smartphones from trusted sellers.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
   ),
@@ -26,7 +28,9 @@ export const metadata: Metadata = {
   },
   alternates: {
     languages: {
-      "x-default": process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",
+      "x-default": `${(
+        process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
+      ).replace(/\/$/, "")}/eg`,
     },
   },
 }

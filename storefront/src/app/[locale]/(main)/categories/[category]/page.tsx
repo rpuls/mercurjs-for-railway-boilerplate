@@ -50,10 +50,10 @@ export async function generateMetadata({
     }
   }
 
-  const title = `${cat.name} Category`
-  const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"
-  }`
+  const title = /phone/i.test(cat.name)
+    ? `${cat.name} in Egypt`
+    : `${cat.name} Phones in Egypt`
+  const description = `Browse ${cat.name} listings from verified sellers in Egypt. EGP prices, condition and battery health on every listing — only on BidRoom.`
   const canonical = `${baseUrl}/${locale}/categories/${cat.handle}`
 
   return {
@@ -63,7 +63,7 @@ export async function generateMetadata({
       canonical,
       languages: {
         ...languages,
-        "x-default": `${baseUrl}/categories/${cat.handle}`,
+        "x-default": `${baseUrl}/${locale}/categories/${cat.handle}`,
       },
     },
     robots: { index: true, follow: true },
