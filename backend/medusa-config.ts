@@ -38,10 +38,9 @@ module.exports = defineConfig({
       cookieSecret: process.env.COOKIE_SECRET || 'supersecret'
     }
   },
-  admin: {
-    disable: false,
-    path: "/",
-  },
+    admin: {
+    disable: true,
+  },,
   plugins: [
     {
       resolve: '@mercurjs/b2c-core',
