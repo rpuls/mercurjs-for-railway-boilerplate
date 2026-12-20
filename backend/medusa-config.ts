@@ -73,6 +73,9 @@ module.exports = defineConfig({
   ],
   modules: [
     {
+      resolve: './src/modules/auction',
+    },
+    {
       resolve: '@medusajs/medusa/file',
       options: {
         providers: [
