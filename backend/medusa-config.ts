@@ -40,7 +40,7 @@ module.exports = defineConfig({
   },
     admin: {
     disable: true,
-  },,
+  },
   plugins: [
     {
       resolve: '@mercurjs/b2c-core',
