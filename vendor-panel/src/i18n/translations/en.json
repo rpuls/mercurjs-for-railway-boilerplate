@@ -2641,7 +2641,10 @@
         "placeholder": "wrong_size",
         "tooltip": "The value should be a unique identifier for the return reason."
       },
-      "label": { "label": "Label", "placeholder": "Wrong size" },
+      "label": {
+        "label": "Label",
+        "placeholder": "Wrong size"
+      },
       "description": {
         "label": "Description",
         "placeholder": "Customer received the wrong size"
@@ -2996,5 +2999,264 @@
     "minutes_other": "Minutes",
     "seconds_one": "Second",
     "seconds_other": "Seconds"
+  },
+  "auctions": {
+    "domain": "Auctions",
+    "tierBadge": "Featured",
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "live": "Live",
+      "ended": "Ended",
+      "winner_pending": "Winner pending",
+      "winner_confirmed": "Winner confirmed",
+      "completed": "Completed",
+      "no_sale": "No sale",
+      "reserve_not_met": "Reserve not met",
+      "cancelled": "Cancelled"
+    },
+    "countdown": {
+      "awaitingClose": "Ended — awaiting close",
+      "ended": "Ended",
+      "startingNow": "Starting now",
+      "daysHours": "{{days}}d {{hours}}h left",
+      "hoursMinutes": "{{hours}}h {{minutes}}m left",
+      "minutesSeconds": "{{minutes}}m {{seconds}}s left",
+      "seconds": "{{seconds}}s left",
+      "endsInFull": "Ends in {{days}}d {{hours}}h {{minutes}}m {{seconds}}s",
+      "startsInFull": "Starts in {{days}}d {{hours}}h {{minutes}}m {{seconds}}s",
+      "startsInDaysHours": "Starts in {{days}}d {{hours}}h",
+      "startsInHoursMinutes": "Starts in {{hours}}h {{minutes}}m",
+      "startsInMinutes": "Starts in {{minutes}}m {{seconds}}s",
+      "startsInSeconds": "Starts in {{seconds}}s"
+    },
+    "list": {
+      "create": "Create auction",
+      "emptyTitle": "No auctions yet",
+      "emptyDescription": "Auctions let buyers bid on your products with a starting price, optional reserve and Buy Now, and timed endings. Create your first auction to get started.",
+      "columns": {
+        "product": "Product",
+        "status": "Status",
+        "currentPrice": "Current price",
+        "bidCount": "Bids",
+        "entryFee": "Entry fee",
+        "endsAt": "Ends at"
+      }
+    },
+    "create": {
+      "title": "Create auction",
+      "description": "Set the pricing, timing and payment terms for this auction.",
+      "sections": {
+        "product": "Product",
+        "pricing": "Pricing & fees",
+        "schedule": "Schedule & payment"
+      },
+      "fields": {
+        "product": "Product",
+        "productPlaceholder": "Select a published product",
+        "startingPrice": "Starting price (EGP)",
+        "startingPriceHint": "Whole number greater than 0.",
+        "reservePrice": "Reserve price (EGP)",
+        "reservePriceHint": "Optional. Minimum price to sell; never shown to bidders. Must be at least the starting price.",
+        "buyNowPrice": "Buy Now price (EGP)",
+        "buyNowPriceHint": "Optional. Must be at least the reserve price and starting price. Disappears after the first bid.",
+        "entryFee": "Entry fee (EGP)",
+        "entryFeeHint": "Default 50 EGP, allowed range 20–200 EGP. VAT included (14%); platform keeps 100%; non-refundable except on cancellation.",
+        "incrementMode": "Increment mode",
+        "customIncrement": "Custom increment (EGP)",
+        "customIncrementHint": "Whole number greater than 0.",
+        "startMode": "Start",
+        "startsAt": "Scheduled start",
+        "startsAtHint": "Choose a future date and time (local time).",
+        "durationDays": "Duration (days)",
+        "durationDaysHint": "Whole number between 1 and 7 days.",
+        "antiSniping": "Anti-sniping",
+        "antiSnipingHint": "A bid in the last 5 minutes extends the auction by 5 minutes, up to 30 minutes total extension.",
+        "paymentArrangement": "Payment arrangement",
+        "shippingFee": "Shipping fee (EGP)",
+        "shippingFeeHint": "Optional. Buyer pays shipping; shown on the listing."
+      },
+      "incrementMode": {
+        "tiered": "Tiered increments",
+        "custom": "Custom increment"
+      },
+      "tieredMenu": "Under 5,000 EGP: 50 · 5,000–15,000 EGP: 100 · 15,000–30,000 EGP: 250 · Above 30,000 EGP: 500",
+      "startMode": {
+        "now": "Start immediately",
+        "nowHint": "The auction goes live as soon as it is published.",
+        "scheduled": "Schedule start",
+        "scheduledHint": "Choose when the auction should go live."
+      },
+      "paymentArrangement": {
+        "prepaid": "Prepaid transfer",
+        "prepaidHint": "Winner pays by transfer before shipping.",
+        "cod": "Cash on delivery",
+        "codHint": "Winner pays the vendor when receiving the item.",
+        "either": "Either",
+        "eitherHint": "Prepaid transfer or cash on delivery."
+      },
+      "eligibleProductsHint": "Only your published products without an active auction are listed.",
+      "noEligibleProducts": "No eligible published products found. Publish a product or wait for an existing auction to end.",
+      "selectedProduct": "Selected product: {{title}}",
+      "submit": "Create auction",
+      "successToast": "Auction created successfully."
+    },
+    "detail": {
+      "breadcrumb": "Auction details",
+      "backToList": "Back to auctions",
+      "promote": "Promote this auction",
+      "awaitingCloseNotice": "Ended — awaiting close. Closing auctions and selecting winners is not automated yet; the scheduled job lands in a later stage.",
+      "extensionNotice": "Anti-sniping extended the end time by {{minutes}} minutes. Original end: {{date}}.",
+      "reservePrivate": "Reserve price (private)",
+      "notSet": "Not set",
+      "vatIncluded": "VAT included",
+      "buyNowUnavailable": "unavailable after first bid",
+      "shippingBuyerPays": "buyer pays",
+      "incrementValue": "{{mode}} · {{amount}}",
+      "antiSnipingOn": "Enabled (5 min / 5 min / max 30 min)",
+      "antiSnipingOff": "Disabled",
+      "fields": {
+        "status": "Status",
+        "startingPrice": "Starting price",
+        "currentPrice": "Current price",
+        "buyNow": "Buy Now price",
+        "entryFee": "Entry fee",
+        "increment": "Increment",
+        "paymentArrangement": "Payment arrangement",
+        "shippingFee": "Shipping fee",
+        "startsAt": "Starts at",
+        "endsAt": "Ends at",
+        "antiSniping": "Anti-sniping"
+      },
+      "actionsTitle": "Actions",
+      "cancelDescription": "Cancelling this auction stops bidding immediately and automatically refunds all confirmed or pending entry fees.",
+      "cancelAuction": "Cancel auction",
+      "cancelConfirmTitle": "Cancel this auction?",
+      "cancelConfirmDescription": "This cannot be undone. All confirmed or pending entry fees will be automatically refunded to bidders.",
+      "cancelSuccess": "Auction cancelled and entry fees refunded.",
+      "winner": {
+        "title": "Winner handling",
+        "confirmReceiptHint": "Confirm receipt only after the winner's payment has been received. Shipping is the vendor's responsibility.",
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "unnamed": "Unnamed customer",
+        "noContact": "Winner contact details are not available.",
+        "confirmReceipt": "Confirm receipt",
+        "confirmSuccess": "Receipt confirmed. The auction is now winner_confirmed."
+      },
+      "outcome": {
+        "title": "Outcome",
+        "draft": "This auction is still a draft.",
+        "ended": "This auction has ended. Closing and winner selection are handled automatically in a later stage.",
+        "winner_confirmed": "Payment receipt has been confirmed. Fulfil the order directly with the winner.",
+        "completed": "This auction is completed.",
+        "no_sale": "This auction ended with no sale.",
+        "reserve_not_met": "The reserve price was not met, so there is no winner.",
+        "cancelled": "This auction was cancelled. Entry fees were automatically refunded."
+      },
+      "bidsTitle": "Bid history",
+      "bidCount": "{{total}} bids",
+      "noBids": "No bids yet.",
+      "bidColumns": {
+        "bidder": "Bidder",
+        "amount": "Amount",
+        "time": "Time"
+      }
+    },
+    "tiers": {
+      "title": "Tier purchases",
+      "description": "Promote your auction with placement tiers. Submit a manual transfer reference for owner confirmation.",
+      "myPurchases": "Tier purchases",
+      "empty": "No tier purchase requests yet.",
+      "noAuctions": "You need an auction to request a tier purchase. Create one first.",
+      "priceUnavailableNotice": "Tier prices and slot availability are not exposed before submit. After you submit the request, the API response shows the price, slot occupancy and queue length.",
+      "paymentInstructionsTitle": "Manual payment",
+      "paymentInstructions": "Pay by InstaPay or Vodafone Cash, then enter the transfer reference below. Activation happens after the owner confirms your payment.",
+      "paymentDestinationPlaceholder": "Payment destination details are configured by the platform owner and will be shared separately — no account number is shown here.",
+      "submit": "Submit tier request",
+      "requestSuccess": "Tier purchase request submitted.",
+      "fields": {
+        "target": "Auction",
+        "targetPlaceholder": "Select an auction",
+        "tier": "Tier",
+        "duration": "Duration",
+        "transferReference": "Transfer reference",
+        "transferReferencePlaceholder": "e.g. InstaPay reference or wallet transaction ID",
+        "transferReferenceHint": "Enter the reference from your manual transfer receipt."
+      },
+      "tierNames": {
+        "tier1": "Tier 1 — Homepage Featured",
+        "tier2": "Tier 2 — Category top + badge",
+        "tier3": "Tier 3 — Search boost + badge"
+      },
+      "tierDescriptions": {
+        "tier1": "Featured placement in the homepage Featured row.",
+        "tier2": "Top placement in your category with a Featured badge.",
+        "tier3": "Search boost with a Featured badge."
+      },
+      "durations": {
+        "per_auction": "Per auction",
+        "24h": "24 hours",
+        "72h": "72 hours",
+        "7d": "7 days"
+      },
+      "statuses": {
+        "requested": "Requested",
+        "paid_confirmed": "Payment confirmed",
+        "active": "Active",
+        "queued": "Queued",
+        "expired": "Expired",
+        "revoked": "Revoked",
+        "refunded": "Refunded"
+      },
+      "columns": {
+        "target": "Target",
+        "tier": "Tier",
+        "duration": "Duration",
+        "price": "Price",
+        "status": "Status",
+        "reference": "Transfer reference",
+        "createdAt": "Requested"
+      },
+      "result": {
+        "title": "Request submitted",
+        "description": "Keep this reference. Activation happens after owner confirmation; the price and slot state below come from the API response.",
+        "price": "Price",
+        "status": "Status",
+        "slotOccupancy": "Slots occupied / cap",
+        "queueLength": "Queue length",
+        "reference": "Transfer reference"
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "unauthorized": "Your session has expired. Please sign in again.",
+      "product_id_required": "Select a product.",
+      "invalid_starting_price": "Starting price must be a whole number greater than 0.",
+      "invalid_reserve_price": "Reserve price must be a whole number greater than or equal to the starting price.",
+      "invalid_buy_now_price": "Buy Now price must be at least the reserve price and starting price.",
+      "invalid_increment_mode": "Choose a valid increment mode.",
+      "invalid_custom_increment": "Custom increment must be a whole number greater than 0.",
+      "invalid_anti_sniping_enabled": "Anti-sniping setting is invalid.",
+      "invalid_payment_arrangement": "Choose a valid payment arrangement.",
+      "invalid_shipping_fee": "Shipping fee must be a whole number of 0 or more.",
+      "invalid_duration": "Duration must be a whole number between 1 and 7 days.",
+      "duration_out_of_bounds": "Duration must be between 1 and 7 days.",
+      "entry_fee_out_of_bounds": "Entry fee must be a whole number between 20 and 200 EGP.",
+      "invalid_starts_at": "Start date must be in the future.",
+      "invalid_date": "Enter a valid date.",
+      "product_not_found": "This product was not found or does not belong to your store.",
+      "auction_already_exists": "This product already has an active or scheduled auction.",
+      "auction_not_found": "Auction not found.",
+      "auction_not_cancellable": "This auction can no longer be cancelled.",
+      "invalid_auction_status": "This action is not available for the auction's current status.",
+      "invalid_tier": "Choose a valid tier.",
+      "invalid_duration_kind": "Choose a valid duration.",
+      "transfer_reference_required": "Enter the transfer reference.",
+      "product_auction_mismatch": "The selected product does not match this auction.",
+      "product_or_auction_required": "Select an auction or product.",
+      "invalid_status": "Invalid status."
+    }
   }
 }
