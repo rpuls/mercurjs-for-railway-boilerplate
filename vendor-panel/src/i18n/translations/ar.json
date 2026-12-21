@@ -2601,7 +2601,10 @@
         "placeholder": "خطأ في الحجم",
         "tooltip": "يجب أن تكون القيمة معرفًا فريدًا لسبب الإرجاع."
       },
-      "label": { "label": "التسمية", "placeholder": "خطأ في الحجم" },
+      "label": {
+        "label": "التسمية",
+        "placeholder": "خطأ في الحجم"
+      },
       "description": {
         "label": "الوصف",
         "placeholder": "تلقى العميل الحجم الخطأ"
@@ -2954,5 +2957,264 @@
     "minutes_other": "دقائق",
     "seconds_one": "ثانية",
     "seconds_other": "ثواني"
+  },
+  "auctions": {
+    "domain": "المزادات",
+    "tierBadge": "مميز",
+    "status": {
+      "draft": "مسودة",
+      "scheduled": "مجدول",
+      "live": "مباشر",
+      "ended": "منتهي",
+      "winner_pending": "بانتظار تأكيد الفائز",
+      "winner_confirmed": "تم تأكيد الفائز",
+      "completed": "مكتمل",
+      "no_sale": "بدون بيع",
+      "reserve_not_met": "لم يصل إلى السعر الاحتياطي",
+      "cancelled": "ملغي"
+    },
+    "countdown": {
+      "awaitingClose": "انتهى — بانتظار الإغلاق",
+      "ended": "انتهى",
+      "startingNow": "يبدأ الآن",
+      "daysHours": "متبقي {{days}} ي و {{hours}} س",
+      "hoursMinutes": "متبقي {{hours}} س و {{minutes}} د",
+      "minutesSeconds": "متبقي {{minutes}} د و {{seconds}} ث",
+      "seconds": "متبقي {{seconds}} ث",
+      "endsInFull": "ينتهي خلال {{days}} ي {{hours}} س {{minutes}} د {{seconds}} ث",
+      "startsInFull": "يبدأ خلال {{days}} ي {{hours}} س {{minutes}} د {{seconds}} ث",
+      "startsInDaysHours": "يبدأ خلال {{days}} ي و {{hours}} س",
+      "startsInHoursMinutes": "يبدأ خلال {{hours}} س و {{minutes}} د",
+      "startsInMinutes": "يبدأ خلال {{minutes}} د و {{seconds}} ث",
+      "startsInSeconds": "يبدأ خلال {{seconds}} ث"
+    },
+    "list": {
+      "create": "إنشاء مزاد",
+      "emptyTitle": "لا توجد مزادات بعد",
+      "emptyDescription": "تتيح المزادات للمشترين المزايدة على منتجاتك بسعر بداية وسعر احتياطي اختياري وشراء فوري ومدة محددة. أنشئ مزادك الأول للبدء.",
+      "columns": {
+        "product": "المنتج",
+        "status": "الحالة",
+        "currentPrice": "السعر الحالي",
+        "bidCount": "المزايدات",
+        "entryFee": "رسوم الدخول",
+        "endsAt": "ينتهي في"
+      }
+    },
+    "create": {
+      "title": "إنشاء مزاد",
+      "description": "حدّد الأسعار والتوقيت وشروط الدفع لهذا المزاد.",
+      "sections": {
+        "product": "المنتج",
+        "pricing": "الأسعار والرسوم",
+        "schedule": "الجدولة والدفع"
+      },
+      "fields": {
+        "product": "المنتج",
+        "productPlaceholder": "اختر منتجًا منشورًا",
+        "startingPrice": "سعر البداية (جنيه)",
+        "startingPriceHint": "عدد صحيح أكبر من 0.",
+        "reservePrice": "السعر الاحتياطي (جنيه)",
+        "reservePriceHint": "اختياري. الحد الأدنى للبيع؛ لا يظهر للمزايدين. يجب أن يكون مساويًا لسعر البداية أو أعلى.",
+        "buyNowPrice": "سعر الشراء الفوري (جنيه)",
+        "buyNowPriceHint": "اختياري. يجب أن يكون مساويًا للسعر الاحتياطي وسعر البداية أو أعلى. يختفي بعد أول مزايدة.",
+        "entryFee": "رسوم الدخول (جنيه)",
+        "entryFeeHint": "الافتراضي 50 جنيهًا، النطاق المسموح 20–200 جنيه. شاملة ضريبة القيمة المضافة (14%)؛ المنصة تحتفظ بنسبة 100%؛ غير قابلة للاسترداد إلا عند الإلغاء.",
+        "incrementMode": "نوع الزيادة",
+        "customIncrement": "زيادة مخصصة (جنيه)",
+        "customIncrementHint": "عدد صحيح أكبر من 0.",
+        "startMode": "البدء",
+        "startsAt": "موعد البدء المجدول",
+        "startsAtHint": "اختر تاريخًا ووقتًا مستقبليًا (بالتوقيت المحلي).",
+        "durationDays": "المدة (أيام)",
+        "durationDaysHint": "عدد صحيح بين 1 و 7 أيام.",
+        "antiSniping": "منع القنص",
+        "antiSnipingHint": "المزايدة في آخر 5 دقائق تمدد المزاد 5 دقائق، بحد أقصى 30 دقيقة إجمالًا.",
+        "paymentArrangement": "ترتيب الدفع",
+        "shippingFee": "رسوم الشحن (جنيه)",
+        "shippingFeeHint": "اختياري. المشتري يدفع الشحن؛ وتظهر على صفحة المزاد."
+      },
+      "incrementMode": {
+        "tiered": "زيادات متدرجة",
+        "custom": "زيادة مخصصة"
+      },
+      "tieredMenu": "أقل من 5,000 جنيه: 50 · 5,000–15,000 جنيه: 100 · 15,000–30,000 جنيه: 250 · أعلى من 30,000 جنيه: 500",
+      "startMode": {
+        "now": "ابدأ فورًا",
+        "nowHint": "يصبح المزاد مباشرًا بمجرد نشره.",
+        "scheduled": "جدولة البدء",
+        "scheduledHint": "اختر موعد بدء المزاد."
+      },
+      "paymentArrangement": {
+        "prepaid": "تحويل مسبق",
+        "prepaidHint": "يدفع الفائز بالتحويل قبل الشحن.",
+        "cod": "الدفع عند الاستلام",
+        "codHint": "يدفع الفائز للبائع عند استلام المنتج.",
+        "either": "أي منهما",
+        "eitherHint": "تحويل مسبق أو دفع عند الاستلام."
+      },
+      "eligibleProductsHint": "تظهر فقط منتجاتك المنشورة التي ليس لها مزاد نشط.",
+      "noEligibleProducts": "لا توجد منتجات منشورة مؤهلة. انشر منتجًا أو انتظر انتهاء المزاد الحالي.",
+      "selectedProduct": "المنتج المختار: {{title}}",
+      "submit": "إنشاء المزاد",
+      "successToast": "تم إنشاء المزاد بنجاح."
+    },
+    "detail": {
+      "breadcrumb": "تفاصيل المزاد",
+      "backToList": "العودة إلى المزادات",
+      "promote": "ترويج هذا المزاد",
+      "awaitingCloseNotice": "انتهى — بانتظار الإغلاق. إغلاق المزادات واختيار الفائزين غير آلي بعد؛ ستتوفر المهمة المجدولة في مرحلة لاحقة.",
+      "extensionNotice": "مدّد منع القنص وقت الانتهاء بمقدار {{minutes}} دقيقة. وقت الانتهاء الأصلي: {{date}}.",
+      "reservePrivate": "السعر الاحتياطي (خاص)",
+      "notSet": "غير محدد",
+      "vatIncluded": "شامل الضريبة",
+      "buyNowUnavailable": "غير متاح بعد أول مزايدة",
+      "shippingBuyerPays": "المشتري يدفع",
+      "incrementValue": "{{mode}} · {{amount}}",
+      "antiSnipingOn": "مفعّل (5 د / 5 د / بحد أقصى 30 د)",
+      "antiSnipingOff": "معطّل",
+      "fields": {
+        "status": "الحالة",
+        "startingPrice": "سعر البداية",
+        "currentPrice": "السعر الحالي",
+        "buyNow": "سعر الشراء الفوري",
+        "entryFee": "رسوم الدخول",
+        "increment": "الزيادة",
+        "paymentArrangement": "ترتيب الدفع",
+        "shippingFee": "رسوم الشحن",
+        "startsAt": "يبدأ في",
+        "endsAt": "ينتهي في",
+        "antiSniping": "منع القنص"
+      },
+      "actionsTitle": "الإجراءات",
+      "cancelDescription": "إلغاء هذا المزاد يوقف المزايدة فورًا ويعيد تلقائيًا جميع رسوم الدخول المؤكدة أو المعلقة.",
+      "cancelAuction": "إلغاء المزاد",
+      "cancelConfirmTitle": "إلغاء هذا المزاد؟",
+      "cancelConfirmDescription": "لا يمكن التراجع عن هذا الإجراء. سيتم استرداد جميع رسوم الدخول المؤكدة أو المعلقة تلقائيًا للمزايدين.",
+      "cancelSuccess": "تم إلغاء المزاد واسترداد رسوم الدخول.",
+      "winner": {
+        "title": "التعامل مع الفائز",
+        "confirmReceiptHint": "أكّد الاستلام فقط بعد استلام دفعة الفائز. الشحن مسؤولية البائع.",
+        "name": "الاسم",
+        "email": "البريد الإلكتروني",
+        "phone": "الهاتف",
+        "unnamed": "عميل بدون اسم",
+        "noContact": "بيانات تواصل الفائز غير متاحة.",
+        "confirmReceipt": "تأكيد الاستلام",
+        "confirmSuccess": "تم تأكيد الاستلام. حالة المزاد الآن مؤكد الفائز."
+      },
+      "outcome": {
+        "title": "النتيجة",
+        "draft": "هذا المزاد لا يزال مسودة.",
+        "ended": "انتهى هذا المزاد. تتم عملية الإغلاق واختيار الفائز تلقائيًا في مرحلة لاحقة.",
+        "winner_confirmed": "تم تأكيد استلام الدفع. أكمل الطلب مباشرة مع الفائز.",
+        "completed": "هذا المزاد مكتمل.",
+        "no_sale": "انتهى هذا المزاد بدون بيع.",
+        "reserve_not_met": "لم يصل السعر إلى السعر الاحتياطي، لذلك لا يوجد فائز.",
+        "cancelled": "تم إلغاء هذا المزاد. تم استرداد رسوم الدخول تلقائيًا."
+      },
+      "bidsTitle": "سجل المزايدات",
+      "bidCount": "{{total}} مزايدة",
+      "noBids": "لا توجد مزايدات بعد.",
+      "bidColumns": {
+        "bidder": "المزايد",
+        "amount": "المبلغ",
+        "time": "الوقت"
+      }
+    },
+    "tiers": {
+      "title": "عمليات شراء الباقات",
+      "description": "روّج مزادك بباقات الظهور. أرسل مرجع التحويل اليدوي لتأكيد المالك.",
+      "myPurchases": "مشتريات الباقات",
+      "empty": "لا توجد طلبات شراء باقات بعد.",
+      "noAuctions": "تحتاج إلى مزاد لطلب شراء باقة. أنشئ مزادًا أولًا.",
+      "priceUnavailableNotice": "لا تتوفر أسعار الباقات وإشغال الخانات قبل الإرسال. بعد إرسال الطلب يعرض رد الـ API السعر وإشغال الخانات وطول قائمة الانتظار.",
+      "paymentInstructionsTitle": "دفع يدوي",
+      "paymentInstructions": "ادفع عبر إنستاباي أو فودافون كاش، ثم أدخل مرجع التحويل أدناه. يتم التفعيل بعد تأكيد المالك للدفع.",
+      "paymentDestinationPlaceholder": "تفاصيل جهة الدفع يحددها مالك المنصة وتُشارك بشكل منفصل — لا يظهر رقم حساب هنا.",
+      "submit": "إرسال طلب الباقة",
+      "requestSuccess": "تم إرسال طلب شراء الباقة.",
+      "fields": {
+        "target": "المزاد",
+        "targetPlaceholder": "اختر مزادًا",
+        "tier": "الباقة",
+        "duration": "المدة",
+        "transferReference": "مرجع التحويل",
+        "transferReferencePlaceholder": "مثال: مرجع إنستاباي أو رقم معاملة المحفظة",
+        "transferReferenceHint": "أدخل المرجع من إيصال التحويل اليدوي."
+      },
+      "tierNames": {
+        "tier1": "الباقة 1 — مميز في الصفحة الرئيسية",
+        "tier2": "الباقة 2 — أعلى القسم + شارة",
+        "tier3": "الباقة 3 — تعزيز البحث + شارة"
+      },
+      "tierDescriptions": {
+        "tier1": "ظهور مميز في صف مميز بالصفحة الرئيسية.",
+        "tier2": "ظهور في أعلى القسم مع شارة مميز.",
+        "tier3": "تعزيز البحث مع شارة مميز."
+      },
+      "durations": {
+        "per_auction": "لكل مزاد",
+        "24h": "24 ساعة",
+        "72h": "72 ساعة",
+        "7d": "7 أيام"
+      },
+      "statuses": {
+        "requested": "مطلوب",
+        "paid_confirmed": "تم تأكيد الدفع",
+        "active": "نشط",
+        "queued": "في الانتظار",
+        "expired": "منتهي",
+        "revoked": "ملغي",
+        "refunded": "مسترد"
+      },
+      "columns": {
+        "target": "الهدف",
+        "tier": "الباقة",
+        "duration": "المدة",
+        "price": "السعر",
+        "status": "الحالة",
+        "reference": "مرجع التحويل",
+        "createdAt": "تاريخ الطلب"
+      },
+      "result": {
+        "title": "تم إرسال الطلب",
+        "description": "احتفظ بهذا المرجع. يتم التفعيل بعد تأكيد المالك؛ السعر وحالة الخانات أدناه من رد الـ API.",
+        "price": "السعر",
+        "status": "الحالة",
+        "slotOccupancy": "الخانات المشغولة / الحد الأقصى",
+        "queueLength": "طول قائمة الانتظار",
+        "reference": "مرجع التحويل"
+      }
+    },
+    "errors": {
+      "generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "unauthorized": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+      "product_id_required": "اختر منتجًا.",
+      "invalid_starting_price": "سعر البداية يجب أن يكون عددًا صحيحًا أكبر من 0.",
+      "invalid_reserve_price": "السعر الاحتياطي يجب أن يكون عددًا صحيحًا مساويًا لسعر البداية أو أعلى.",
+      "invalid_buy_now_price": "سعر الشراء الفوري يجب أن يكون مساويًا للسعر الاحتياطي وسعر البداية أو أعلى.",
+      "invalid_increment_mode": "اختر نوع زيادة صالحًا.",
+      "invalid_custom_increment": "الزيادة المخصصة يجب أن تكون عددًا صحيحًا أكبر من 0.",
+      "invalid_anti_sniping_enabled": "إعداد منع القنص غير صالح.",
+      "invalid_payment_arrangement": "اختر ترتيب دفع صالحًا.",
+      "invalid_shipping_fee": "رسوم الشحن يجب أن تكون عددًا صحيحًا يساوي 0 أو أكثر.",
+      "invalid_duration": "المدة يجب أن تكون عددًا صحيحًا بين 1 و 7 أيام.",
+      "duration_out_of_bounds": "المدة يجب أن تكون بين 1 و 7 أيام.",
+      "entry_fee_out_of_bounds": "رسوم الدخول يجب أن تكون عددًا صحيحًا بين 20 و 200 جنيه.",
+      "invalid_starts_at": "تاريخ البدء يجب أن يكون في المستقبل.",
+      "invalid_date": "أدخل تاريخًا صالحًا.",
+      "product_not_found": "المنتج غير موجود أو لا يخص متجرك.",
+      "auction_already_exists": "هذا المنتج لديه مزاد نشط أو مجدول بالفعل.",
+      "auction_not_found": "المزاد غير موجود.",
+      "auction_not_cancellable": "لم يعد من الممكن إلغاء هذا المزاد.",
+      "invalid_auction_status": "هذا الإجراء غير متاح لحالة المزاد الحالية.",
+      "invalid_tier": "اختر باقة صالحة.",
+      "invalid_duration_kind": "اختر مدة صالحة.",
+      "transfer_reference_required": "أدخل مرجع التحويل.",
+      "product_auction_mismatch": "المنتج المختار لا يطابق هذا المزاد.",
+      "product_or_auction_required": "اختر مزادًا أو منتجًا.",
+      "invalid_status": "حالة غير صالحة."
+    }
   }
 }

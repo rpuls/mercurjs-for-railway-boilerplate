@@ -415,6 +415,40 @@ export const RouteMap: RouteObject[] = [
             ],
           },
           {
+            path: "/auctions",
+            errorElement: <ErrorBoundary />,
+            handle: {
+              breadcrumb: () => t("auctions.domain"),
+            },
+            children: [
+              {
+                path: "",
+                lazy: () => import("../../routes/auctions/auction-list"),
+              },
+              {
+                path: "create",
+                handle: {
+                  breadcrumb: () => t("auctions.create.title"),
+                },
+                lazy: () => import("../../routes/auctions/auction-create"),
+              },
+              {
+                path: "tiers",
+                handle: {
+                  breadcrumb: () => t("auctions.tiers.title"),
+                },
+                lazy: () => import("../../routes/auctions/tier-purchase"),
+              },
+              {
+                path: ":id",
+                handle: {
+                  breadcrumb: () => t("auctions.detail.breadcrumb"),
+                },
+                lazy: () => import("../../routes/auctions/auction-detail"),
+              },
+            ],
+          },
+          {
             path: "/categories",
             errorElement: <ErrorBoundary />,
             handle: {

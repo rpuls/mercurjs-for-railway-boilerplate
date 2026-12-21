@@ -89,8 +89,19 @@ export const fetchQuery = async (
   })
 
   if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Nieznany błąd serwera")
+    let errorData: any = null
+    try {
+      errorData = await response.json()
+    } catch {
+      errorData = null
+    }
+    const error = new Error(
+      errorData?.message || "Request failed"
+    ) as Error & { code?: string; status?: number }
+    error.code =
+      typeof errorData?.code === "string" ? errorData.code : undefined
+    error.status = response.status
+    throw error
   }
 
   return response.json()

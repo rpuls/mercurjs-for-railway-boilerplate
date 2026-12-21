@@ -13,6 +13,7 @@ import {
   Star,
   ListCheckbox,
   ChatBubbleLeftRight,
+  Trophy,
 } from "@medusajs/icons"
 import { Divider, Text, clx } from "@medusajs/ui"
 import { Collapsible as RadixCollapsible } from "radix-ui"
@@ -162,6 +163,11 @@ const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
         //   to: "/gift-cards",
         // },
       ],
+    },
+    {
+      icon: <Trophy />,
+      label: t("auctions.domain"),
+      to: "/auctions",
     },
     {
       icon: <Buildings />,
