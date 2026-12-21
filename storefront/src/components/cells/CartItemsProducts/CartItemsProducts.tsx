@@ -74,12 +74,21 @@ export const CartItemsProducts = ({
               </div>
               <div className="lg:flex justify-between -mt-4 lg:mt-0">
                 <div className="label-md text-secondary">
-                  {options?.map(({ option, id, value }) => (
-                    <p key={id}>
-                      {option?.title}:{" "}
-                      <span className="text-primary">{value}</span>
-                    </p>
-                  ))}
+                  {options
+                    ?.filter(
+                      ({ option, value }) =>
+                        !(
+                          option?.title?.trim().toLowerCase() ===
+                            "default option" ||
+                          value?.trim().toLowerCase() === "default option value"
+                        )
+                    )
+                    .map(({ option, id, value }) => (
+                      <p key={id}>
+                        {option?.title}:{" "}
+                        <span className="text-primary">{value}</span>
+                      </p>
+                    ))}
                   {change_quantity ? (
                     <UpdateCartItemButton
                       quantity={product.quantity}

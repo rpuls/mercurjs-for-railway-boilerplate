@@ -72,10 +72,10 @@ export const Login = () => {
 
   return (
     <div className="bg-ui-bg-subtle flex min-h-dvh w-dvw items-center justify-center">
-      <div className="m-4 flex w-full max-w-[280px] flex-col items-center">
+      <div className="m-4 flex w-full max-w-[340px] flex-col items-center">
         <AvatarBox />
-        <div className="mb-4 flex flex-col items-center">
-          <Heading>{t("login.title")}</Heading>
+        <div className="mb-6 flex flex-col items-center gap-y-1 text-center">
+          <Heading className="text-center">{t("login.title")}</Heading>
           <Text size="small" className="text-ui-fg-subtle text-center">
             {t("login.hint")}
           </Text>
@@ -87,21 +87,22 @@ export const Login = () => {
           <Form {...form}>
             <form
               onSubmit={handleSubmit}
-              className="flex w-full flex-col gap-y-6"
+              className="flex w-full flex-col gap-y-5"
             >
-              <div className="flex flex-col gap-y-1">
+              <div className="flex flex-col gap-y-3">
                 <Form.Field
                   control={form.control}
                   name="email"
                   render={({ field }) => {
                     return (
                       <Form.Item>
+                        <Form.Label>{t("fields.email")}</Form.Label>
                         <Form.Control>
                           <Input
                             autoComplete="email"
                             {...field}
-                            className="bg-ui-bg-field-component"
-                            placeholder={t("fields.email")}
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="name@example.com"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -114,14 +115,14 @@ export const Login = () => {
                   render={({ field }) => {
                     return (
                       <Form.Item>
-                        <Form.Label>{}</Form.Label>
+                        <Form.Label>{t("fields.password")}</Form.Label>
                         <Form.Control>
                           <Input
                             type="password"
                             autoComplete="current-password"
                             {...field}
-                            className="bg-ui-bg-field-component"
-                            placeholder={t("fields.password")}
+                            className="bg-ui-bg-field placeholder:text-ui-fg-subtle"
+                            placeholder="••••••••"
                           />
                         </Form.Control>
                       </Form.Item>
@@ -145,7 +146,11 @@ export const Login = () => {
                   {serverError}
                 </Alert>
               )}
-              <Button className="w-full" type="submit" isLoading={isPending}>
+              <Button
+                className="w-full !bg-zinc-950 !text-white hover:!bg-zinc-800 active:!bg-zinc-900 dark:!bg-zinc-100 dark:!text-zinc-950 dark:hover:!bg-white after:!hidden"
+                type="submit"
+                isLoading={isPending}
+              >
                 {t("actions.continueWithEmail")}
               </Button>
             </form>
@@ -154,7 +159,7 @@ export const Login = () => {
             return <Component key={i} />
           })}
         </div>
-        <span className="text-ui-fg-muted txt-small my-6">
+        <span className="text-ui-fg-subtle txt-small my-6">
           <Trans
             i18nKey="login.forgotPassword"
             components={[

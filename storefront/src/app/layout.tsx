@@ -14,20 +14,16 @@ const funnelDisplay = Funnel_Display({
 
 export const metadata: Metadata = {
   title: {
-    template: `%s | ${
-      process.env.NEXT_PUBLIC_SITE_NAME ||
-      "Mercur B2C Demo - Marketplace Storefront"
-    }`,
-    default:
-      process.env.NEXT_PUBLIC_SITE_NAME ||
-      "Mercur B2C Demo - Marketplace Storefront",
+    template: `%s | ${process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"}`,
+    default: process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom",
   },
-  description:
-    process.env.NEXT_PUBLIC_SITE_DESCRIPTION ||
-    "Mercur B2C Demo - Marketplace Storefront",
+  description: process.env.NEXT_PUBLIC_SITE_DESCRIPTION || "BidRoom",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
   ),
+  icons: {
+    icon: [{ url: "/brand/bidroom-favicon.svg", type: "image/svg+xml" }],
+  },
   alternates: {
     languages: {
       "x-default": process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000",

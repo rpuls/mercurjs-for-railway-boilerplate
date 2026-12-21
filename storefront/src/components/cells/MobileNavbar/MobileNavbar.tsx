@@ -34,11 +34,13 @@ export const MobileNavbar = ({
             </div>
           </div>
           <div className='border mt-4 rounded-sm'>
-            <HeaderCategoryNavbar
-              onClose={closeMenuHandler}
-              categories={parentCategories}
-            />
-            <div className='border-t pt-2'>
+            {parentCategories.length > 0 && (
+              <HeaderCategoryNavbar
+                onClose={closeMenuHandler}
+                categories={parentCategories}
+              />
+            )}
+            <div className={parentCategories.length > 0 ? 'border-t pt-2' : 'py-1'}>
               <CategoryNavbar
                 onClose={closeMenuHandler}
                 categories={childrenCategories}

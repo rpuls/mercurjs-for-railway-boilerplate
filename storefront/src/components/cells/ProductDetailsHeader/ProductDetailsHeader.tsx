@@ -63,12 +63,17 @@ export const ProductDetailsHeader = ({
   // get selected variant id
   const variantId =
     product.variants?.find(({ options }: { options: any }) =>
-      options?.every((option: any) =>
-        selectedVariant[option.option?.title.toLowerCase() || ""]?.includes(
-          option.value
-        )
-      )
-    )?.id || ""
+      options?.length
+        ? options.every((option: any) =>
+            selectedVariant[
+              option.option?.title.toLowerCase() || ""
+            ]?.includes(option.value)
+          )
+        : false
+    )?.id ||
+    (product.variants?.length === 1 ? product.variants[0]?.id : "") ||
+    cheapestVariant?.id ||
+    ""
 
   // get variant price
   const { variantPrice } = getProductPrice({

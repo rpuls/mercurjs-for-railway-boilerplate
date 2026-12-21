@@ -118,7 +118,7 @@
     "close": "Close",
     "showMore": "Show more",
     "continue": "Continue",
-    "continueWithEmail": "Continue with Email",
+    "continueWithEmail": "Sign in",
     "idCopiedToClipboard": "ID copied to clipboard",
     "addReason": "Add Reason",
     "addNote": "Add Note",
@@ -2649,27 +2649,27 @@
     }
   },
   "login": {
-    "forgotPassword": "Forgot password? - <0>Reset</0>",
-    "title": "Welcome to Mercur Seller Panel",
+    "forgotPassword": "Forgot password? <0>Reset</0>",
+    "title": "Welcome to BidRoom Seller Panel",
     "hint": "Sign in to access the account area",
-    "notSellerYet": "Not a seller yet? - <0>Create an account</0>"
+    "notSellerYet": "Not a seller yet? <0>Create an account</0>"
   },
   "register": {
-    "title": "Join Mercur Seller Panel",
+    "title": "Join BidRoom Seller Panel",
     "hint": "Sign up to start selling",
-    "alreadySeller": "Already have an account? - <0>Sign In</0>"
+    "alreadySeller": "Already have an account? <0>Sign in</0>"
   },
   "invite": {
-    "title": "Welcome to Mercur Seller Panel",
+    "title": "Welcome to BidRoom Seller Panel",
     "hint": "Create your account below",
     "backToLogin": "Back to login",
     "createAccount": "Create account",
-    "alreadyHaveAccount": "Already have an account? - <0>Log in</0>",
+    "alreadyHaveAccount": "Already have an account? <0>Sign in</0>",
     "emailTooltip": "Your email cannot be changed. If you would like to use another email, a new invite must be sent.",
     "invalidInvite": "The invite is invalid or has expired.",
     "successTitle": "Your account has been registered",
-    "successHint": "Get started with Medusa Admin right away.",
-    "successAction": "Start Medusa Admin",
+    "successHint": "Get started with BidRoom Seller Panel right away.",
+    "successAction": "Start BidRoom Seller Panel",
     "invalidTokenTitle": "Your invite token is invalid",
     "invalidTokenHint": "Try requesting a new invite link.",
     "passwordMismatch": "Passwords do not match",

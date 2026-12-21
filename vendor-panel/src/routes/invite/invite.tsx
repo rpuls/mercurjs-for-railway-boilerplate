@@ -10,6 +10,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import * as z from "zod"
 import { Form } from "../../components/common/form"
 import AvatarBox from "../../components/common/logo-box/avatar-box"
+import { PoweredByGriffin } from "../../components/common/logo-box/powered-by-griffin"
 import { useSignUpForInvite } from "../../hooks/api/auth"
 import { useAcceptInvite } from "../../hooks/api/invites"
 import { isFetchError } from "../../lib/is-fetch-error"
@@ -125,6 +126,7 @@ export const Invite = () => {
             <InvalidView />
           )}
         </div>
+        <PoweredByGriffin width={104} className="mt-8" />
       </div>
     </div>
   )
@@ -152,8 +154,8 @@ const InvalidView = () => {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="flex flex-col items-center gap-y-1">
-        <Heading>{t("invite.invalidTokenTitle")}</Heading>
+      <div className="flex flex-col items-center gap-y-1 text-center">
+        <Heading className="text-center">{t("invite.invalidTokenTitle")}</Heading>
         <Text size="small" className="text-ui-fg-subtle text-center">
           {t("invite.invalidTokenHint")}
         </Text>
@@ -237,8 +239,8 @@ const CreateView = ({
 
   return (
     <div className="flex w-full flex-col items-center">
-      <div className="mb-4 flex flex-col items-center">
-        <Heading>{t("invite.title")}</Heading>
+      <div className="mb-4 flex flex-col items-center gap-y-1 text-center">
+        <Heading className="text-center">{t("invite.title")}</Heading>
         <Text size="small" className="text-ui-fg-subtle text-center">
           {t("invite.hint")}
         </Text>
@@ -356,7 +358,7 @@ const CreateView = ({
             )}
           </div>
           <Button
-            className="w-full"
+            className="w-full !bg-zinc-950 !text-white hover:!bg-zinc-800 active:!bg-zinc-900 dark:!bg-zinc-100 dark:!text-zinc-950 dark:hover:!bg-white after:!hidden"
             type="submit"
             isLoading={isCreatingAuthUser || isAcceptingInvite}
             disabled={invalid}

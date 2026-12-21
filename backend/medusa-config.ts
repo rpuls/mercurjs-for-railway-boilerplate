@@ -39,7 +39,8 @@ module.exports = defineConfig({
     }
   },
   admin: {
-    disable: true,
+    disable: false,
+    path: "/",
   },
   plugins: [
     {
@@ -71,6 +72,9 @@ module.exports = defineConfig({
     }
   ],
   modules: [
+    {
+      resolve: './src/modules/auction',
+    },
     {
       resolve: '@medusajs/medusa/file',
       options: {

@@ -118,7 +118,7 @@
     "close": "إغلاق",
     "showMore": "عرض المزيد",
     "continue": "متابعة",
-    "continueWithEmail": "متابعة بالبريد الإلكتروني",
+    "continueWithEmail": "تسجيل الدخول",
     "idCopiedToClipboard": "تم نسخ المعرف إلى الحافظة",
     "addReason": "إضافة سبب",
     "addNote": "إضافة ملاحظة",
@@ -2609,21 +2609,27 @@
     }
   },
   "login": {
-    "forgotPassword": "نسيت كلمة المرور؟ - <0>إعادة تعيين</0>",
-    "title": "مرحبًا بك في مدوسا",
-    "hint": "سجل الدخول للوصول إلى منطقة الحساب"
+    "forgotPassword": "نسيت كلمة المرور؟ <0>إعادة تعيين</0>",
+    "title": "مرحبًا بك في BidRoom Seller Panel",
+    "hint": "سجل الدخول للوصول إلى منطقة الحساب",
+    "notSellerYet": "لست بائعًا بعد؟ <0>أنشئ حسابًا</0>"
+  },
+  "register": {
+    "title": "انضم إلى BidRoom Seller Panel",
+    "hint": "سجّل للبدء في البيع",
+    "alreadySeller": "هل لديك حساب بالفعل؟ <0>تسجيل الدخول</0>"
   },
   "invite": {
-    "title": "مرحبًا بك في مدوسا",
+    "title": "مرحبًا بك في BidRoom Seller Panel",
     "hint": "أنشئ حسابك أدناه",
     "backToLogin": "العودة إلى تسجيل الدخول",
     "createAccount": "إنشاء حساب",
-    "alreadyHaveAccount": "هل لديك حساب بالفعل؟ - <0>تسجيل الدخول</0>",
+    "alreadyHaveAccount": "هل لديك حساب بالفعل؟ <0>تسجيل الدخول</0>",
     "emailTooltip": "لا يمكن تغيير بريدك الإلكتروني. إذا كنت ترغب في استخدام بريد إلكتروني آخر، يجب إرسال دعوة جديدة.",
     "invalidInvite": "الدعوة غير صالحة أو انتهت صلاحيتها.",
     "successTitle": "تم تسجيل حسابك بنجاح",
-    "successHint": "ابدأ باستخدام مدوسا الآن.",
-    "successAction": "ابدأ مدوسا",
+    "successHint": "ابدأ باستخدام BidRoom Seller Panel الآن.",
+    "successAction": "ابدأ BidRoom Seller Panel",
     "invalidTokenTitle": "رمز الدعوة غير صالح",
     "invalidTokenHint": "حاول طلب رابط دعوة جديد.",
     "passwordMismatch": "كلمات المرور غير متطابقة",
