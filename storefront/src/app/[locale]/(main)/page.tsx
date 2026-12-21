@@ -9,6 +9,7 @@ import { headers } from "next/headers"
 import Script from "next/script"
 import { listRegions } from "@/lib/data/regions"
 import { toHreflang } from "@/lib/helpers/hreflang"
+import { HomeLiveAuctions } from "@/components/auctions/HomeLiveAuctions"
 
 export async function generateMetadata({
   params,
@@ -171,6 +172,7 @@ export default async function Home({
           },
         ]}
       />
+      <HomeLiveAuctions locale={locale} />
       <div className="px-4 lg:px-8 w-full">
         <HomeProductSection
           heading={isArabic ? "أحدث العروض" : "Featured listings"}
