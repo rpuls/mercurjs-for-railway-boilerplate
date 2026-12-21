@@ -12,15 +12,21 @@ export const getUserWishlists = async () => {
       .NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY as string,
   }
 
-  return sdk.client
-    .fetch<{ wishlists: Wishlist[]; count: number }>(`/store/wishlist`, {
-      cache: "no-cache",
-      headers,
-      method: "GET",
-    })
-    .then((res) => {
-      return res
-    })
+  try {
+    return await sdk.client
+      .fetch<{ wishlists: Wishlist[]; count: number }>(`/store/wishlist`, {
+        cache: "no-cache",
+        headers,
+        method: "GET",
+      })
+      .then((res) => {
+        return res
+      })
+  } catch {
+    // The wishlist store endpoint is unavailable in this environment; keep
+    // signed-in pages rendering with an empty wishlist.
+    return { wishlists: [], count: 0 }
+  }
 }
 
 export const addWishlistItem = async ({

@@ -14,8 +14,10 @@ import { listRegions } from "@/lib/data/regions"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { MessageButton } from "@/components/molecules/MessageButton/MessageButton"
 import { SellNowButton } from "@/components/cells/SellNowButton/SellNowButton"
+import { getAuctionStrings } from "@/lib/auction-strings"
 
-export const Header = async () => {
+export const Header = async ({ locale }: { locale?: string }) => {
+  const strings = getAuctionStrings(locale)
   const user = await retrieveCustomer()
   let wishlist: Wishlist[] = []
   if (user) {
@@ -56,6 +58,14 @@ export const Header = async () => {
         </div>
         <div className="flex items-center justify-end gap-2 lg:gap-4 w-full lg:w-1/3 py-2">
           <CountrySelector regions={regions} />
+          {user && (
+            <LocalizedClientLink
+              href="/user/bids"
+              className="hidden md:inline-block label-md uppercase whitespace-nowrap"
+            >
+              {strings.nav.myBids}
+            </LocalizedClientLink>
+          )}
           {user && <MessageButton />}
           <UserDropdown user={user} />
           {user && (

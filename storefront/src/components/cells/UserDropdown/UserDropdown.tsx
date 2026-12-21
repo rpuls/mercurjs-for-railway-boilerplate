@@ -11,7 +11,9 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { ProfileIcon } from "@/icons"
 import { HttpTypes } from "@medusajs/types"
 import { useUnreads } from "@talkjs/react"
+import { useParams } from "next/navigation"
 import { useState } from "react"
+import { getAuctionStrings } from "@/lib/auction-strings"
 
 export const UserDropdown = ({
   user,
@@ -19,6 +21,10 @@ export const UserDropdown = ({
   user: HttpTypes.StoreCustomer | null
 }) => {
   const [open, setOpen] = useState(false)
+  const params = useParams()
+  const strings = getAuctionStrings(
+    typeof params?.locale === "string" ? params.locale : undefined
+  )
 
   const unreads = useUnreads()
 
@@ -45,6 +51,7 @@ export const UserDropdown = ({
               </h3>
             </div>
             <NavigationItem href="/user/orders">Orders</NavigationItem>
+            <NavigationItem href="/user/bids">{strings.nav.myBids}</NavigationItem>
             <NavigationItem href="/user/messages" className="relative">
               Messages
               {Boolean(unreads?.length) && (
