@@ -1,6 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import {
+  dispatchAuctionNotificationsForRequest,
   emitAuctionEvent,
+  emitAuctionEvents,
   getAuctionService,
   requireVendorSeller,
 } from "../../../../utils"
@@ -16,6 +18,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     seller_id,
   })
 
+  await dispatchAuctionNotificationsForRequest(req, result.tier_notifications)
   await emitAuctionEvent(req, "auction.cancelled", {
     auction_id: result.auction.id,
     seller_id: result.seller_id,
@@ -24,6 +27,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     refunded_count: result.refunded_count,
     refunded_total: result.refunded_total,
   })
+  await emitAuctionEvents(req, result.tier_events)
 
   res.json({
     auction: result.auction,

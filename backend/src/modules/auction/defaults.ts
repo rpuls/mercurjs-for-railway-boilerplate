@@ -29,6 +29,7 @@ export const PLATFORM_SETTING_DEFAULTS = {
   "dispute.refund_days": 7,
   "auction.duration.min_days": 1,
   "auction.duration.max_days": 7,
+  "bidder.suspension_threshold": 2,
   "vendor.base_listing_free.default": false,
 } as const
 

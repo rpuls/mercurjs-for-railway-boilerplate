@@ -115,6 +115,16 @@ export default defineMiddlewares({
       method: "GET",
       middlewares: [requireCustomerAuth],
     },
+    {
+      matcher: "/store/auctions/:id/confirm-receipt",
+      method: "POST",
+      middlewares: [requireCustomerAuth],
+    },
+    {
+      matcher: "/store/customers/me/disputes",
+      method: "GET",
+      middlewares: [requireCustomerAuth],
+    },
     // Store — winner/seller actions (accept both actor types)
     {
       matcher: "/store/auctions/:id/winner-contact",

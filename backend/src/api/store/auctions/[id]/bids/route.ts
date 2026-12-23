@@ -25,6 +25,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       amount: Number(result.bid.amount),
       current_price: result.current_price,
       ends_at: result.ends_at,
+      previous_highest_bidder_id: result.previous_highest_bidder_id ?? null,
     })
 
     if (result.extended) {
