@@ -129,17 +129,22 @@ export const NON_ENDED_BLOCKING_AUCTION_STATUSES = [
   AuctionStatus.LIVE,
   AuctionStatus.WINNER_PENDING,
   AuctionStatus.WINNER_CONFIRMED,
+  AuctionStatus.SHIPPED,
 ]
 
 export const ENDED_OR_CLOSED_AUCTION_STATUSES = [
   AuctionStatus.ENDED,
   AuctionStatus.WINNER_PENDING,
   AuctionStatus.WINNER_CONFIRMED,
+  AuctionStatus.SHIPPED,
   AuctionStatus.COMPLETED,
   AuctionStatus.NO_SALE,
   AuctionStatus.RESERVE_NOT_MET,
   AuctionStatus.CANCELLED,
 ]
+
+/** Entry-fee statuses that allow bidding / buy-now (owner-waived fees count as paid). */
+export const ENTRY_FEE_BIDDING_STATUSES = ["confirmed", "waived"]
 
 export const TERMINAL_AUCTION_STATUSES = [
   AuctionStatus.ENDED,

@@ -2,6 +2,7 @@ import { MedusaRequest } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 import { fetchSellerByAuthActorId } from "@mercurjs/framework"
 import { unauthorized } from "../modules/auction/helpers"
+import { dispatchAuctionNotifications } from "../modules/auction/notifications"
 import AuctionModuleService from "../modules/auction/service"
 
 export function getAuctionService(req: MedusaRequest): AuctionModuleService {
@@ -15,6 +16,28 @@ export async function emitAuctionEvent(
 ): Promise<void> {
   const eventBus = req.scope.resolve<any>(Modules.EVENT_BUS)
   await eventBus.emit({ name, data })
+}
+
+/**
+ * Awaits notification dispatch from request-scoped services (used by routes
+ * whose transitions also emit events; subscribers remain the general path).
+ */
+export async function dispatchAuctionNotificationsForRequest(
+  req: MedusaRequest,
+  records: any[] | undefined | null
+): Promise<void> {
+  if (!records || !records.length) return
+  await dispatchAuctionNotifications(req.scope as any, records)
+}
+
+export async function emitAuctionEvents(
+  req: MedusaRequest,
+  events: { name: string; data: Record<string, any> }[] | undefined | null
+): Promise<void> {
+  if (!events || !events.length) return
+  for (const event of events) {
+    await emitAuctionEvent(req, event.name, event.data)
+  }
 }
 
 export function getAuthActor(req: MedusaRequest): {

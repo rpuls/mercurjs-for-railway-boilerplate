@@ -28,6 +28,7 @@ import {
   ASSIGNED_BY_VALUES,
   AUCTION_CANCELLABLE_STATUSES,
   DURATION_KINDS,
+  ENTRY_FEE_BIDDING_STATUSES,
   INCREMENT_MODES,
   NON_ENDED_BLOCKING_AUCTION_STATUSES,
   PAYMENT_ARRANGEMENTS,
@@ -53,8 +54,10 @@ import {
   validateEnumValue,
   validateInteger,
 } from "./helpers"
+import type { NotificationRecord } from "./notifications"
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const WINNER_WINDOW_MS = 48 * 60 * 60 * 1000
 const ANTI_SNIPE_WINDOW_MS = 5 * 60 * 1000
 const ANTI_SNIPE_EXTENSION_MS = 5 * 60 * 1000
 const ANTI_SNIPE_MAX_MS = 30 * 60 * 1000
@@ -294,14 +297,375 @@ async function loadCustomerContact(manager: any, customerId: string): Promise<an
   }
 }
 
+function reserveMetFor(reservePrice: any, currentPrice: number): boolean | null {
+  if (reservePrice === null || reservePrice === undefined) return null
+  return currentPrice >= Number(reservePrice)
+}
+
+function effectiveWinnerCustomerId(auction: any): string | null {
+  if (!auction) return null
+  if (
+    auction.status === AuctionStatus.WINNER_PENDING &&
+    auction.second_chance_customer_id
+  ) {
+    return auction.second_chance_customer_id
+  }
+  return auction.winner_customer_id ?? null
+}
+
+function tierDurationEnd(durationKind: string, startsAt: Date): Date | null {
+  switch (durationKind) {
+    case "24h":
+      return new Date(startsAt.getTime() + DAY_MS)
+    case "72h":
+      return new Date(startsAt.getTime() + 3 * DAY_MS)
+    case "7d":
+      return new Date(startsAt.getTime() + 7 * DAY_MS)
+    case "per_auction":
+    default:
+      return null
+  }
+}
+
+function isAuctionOpenForTier(row: any, now: Date): boolean {
+  if (!row) return false
+  if (row.status === AuctionStatus.SCHEDULED) return true
+  if (row.status === AuctionStatus.LIVE) {
+    return new Date(row.ends_at).getTime() > now.getTime()
+  }
+  return false
+}
+
+async function isPerAuctionTierTargetOpen(
+  manager: any,
+  purchase: any,
+  now: Date
+): Promise<boolean> {
+  if (purchase.duration_kind !== "per_auction") return true
+  if (purchase.auction_id) {
+    const rows = await exec(manager,
+      `SELECT status, ends_at FROM auction WHERE id = $1 AND deleted_at IS NULL`,
+      [purchase.auction_id]
+    )
+    return isAuctionOpenForTier(rows[0], now)
+  }
+  if (purchase.product_id) {
+    const rows = await exec(manager,
+      `SELECT status, ends_at FROM auction
+        WHERE product_id = $1 AND deleted_at IS NULL
+          AND status IN ('scheduled','live')
+        ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [purchase.product_id]
+    )
+    return isAuctionOpenForTier(rows[0], now)
+  }
+  return false
+}
+
+async function getCustomerEmail(manager: any, customerId: string): Promise<string | null> {
+  const rows = await exec(manager,
+    `SELECT email FROM customer WHERE id = $1 AND deleted_at IS NULL`,
+    [customerId]
+  )
+  return rows[0]?.email ?? null
+}
+
+async function getSellerEmail(manager: any, sellerId: string): Promise<string | null> {
+  const rows = await exec(manager,
+    `SELECT email FROM seller WHERE id = $1 AND deleted_at IS NULL`,
+    [sellerId]
+  )
+  return rows[0]?.email ?? null
+}
+
+async function getProductTitle(manager: any, productId: string): Promise<string | null> {
+  if (!productId) return null
+  const rows = await exec(manager, `SELECT title FROM product WHERE id = $1`, [productId])
+  return rows[0]?.title ?? null
+}
+
+function tierEvent(name: "tier.activated" | "tier.expired", purchase: any) {
+  return {
+    name,
+    data: {
+      tier_purchase_id: purchase.id,
+      seller_id: purchase.seller_id,
+      product_id: purchase.product_id ?? null,
+      auction_id: purchase.auction_id ?? null,
+      tier: Number(purchase.tier),
+      duration_kind: purchase.duration_kind,
+      starts_at: purchase.starts_at ?? null,
+      ends_at: purchase.ends_at ?? null,
+      queue_position: purchase.queue_position ?? null,
+    },
+  }
+}
+
+async function tierNotificationRecord(
+  manager: any,
+  type: "tier_activated" | "tier_queued" | "tier_expired",
+  purchase: any,
+  emailCache: Map<string, string | null>
+): Promise<NotificationRecord> {
+  let email = emailCache.get(purchase.seller_id)
+  if (email === undefined) {
+    email = await getSellerEmail(manager, purchase.seller_id)
+    emailCache.set(purchase.seller_id, email)
+  }
+  return {
+    type,
+    scope_id: purchase.id,
+    user_id: purchase.seller_id,
+    role: "seller",
+    email,
+    resource_type: "tier_purchase",
+    data: {
+      tier: Number(purchase.tier),
+      duration_kind: purchase.duration_kind,
+      starts_at: purchase.starts_at ?? null,
+      ends_at: purchase.ends_at ?? null,
+      queue_position: purchase.queue_position ?? null,
+      auction_id: purchase.auction_id ?? null,
+      product_id: purchase.product_id ?? null,
+    },
+  }
+}
+
+async function compactTierQueue(manager: any, tier: number): Promise<void> {
+  const rows = await exec(manager,
+    `SELECT id, queue_position FROM tier_purchase
+      WHERE tier = $1 AND status = 'queued' AND deleted_at IS NULL
+      ORDER BY queue_position ASC NULLS LAST, created_at ASC, id ASC`,
+    [tier]
+  )
+  let position = 1
+  for (const row of rows) {
+    if (Number(row.queue_position) !== position) {
+      await exec(manager,
+        `UPDATE tier_purchase SET queue_position = $2, updated_at = now() WHERE id = $1`,
+        [row.id, position]
+      )
+    }
+    position += 1
+  }
+}
+
+/**
+ * Reconciles one tier's slot occupancy, activation queue and expiry. Must be
+ * called inside a transaction; the advisory xact lock serialises concurrent
+ * job runs / revoke / cancel requests for the same tier.
+ */
+async function reconcileTier(
+  manager: any,
+  tier: number,
+  now: Date
+): Promise<{
+  events: any[]
+  notifications: NotificationRecord[]
+  activated: any[]
+  expired: any[]
+  queued: any[]
+}> {
+  await exec(manager, `SELECT pg_advisory_xact_lock(hashtext($1))`, [
+    `auction_tier_reconcile_${tier}`,
+  ])
+  const settings = await getSettingsMap(manager)
+  const cap = Math.max(0, toNumberSetting(settings, `tier.slot_cap.${tier}`))
+  const events: any[] = []
+  const notifications: NotificationRecord[] = []
+  const activated: any[] = []
+  const expired: any[] = []
+  const queued: any[] = []
+  const emailCache = new Map<string, string | null>()
+
+  const expirePurchase = async (purchase: any) => {
+    const updatedRows = await exec(manager,
+      `UPDATE tier_purchase
+          SET status = 'expired', queue_position = NULL, updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [purchase.id]
+    )
+    const updated = updatedRows[0]
+    expired.push(updated)
+    events.push(tierEvent("tier.expired", updated))
+    notifications.push(
+      await tierNotificationRecord(manager, "tier_expired", updated, emailCache)
+    )
+  }
+
+  const activatePurchase = async (purchase: any) => {
+    const endsAt = tierDurationEnd(purchase.duration_kind, now)
+    const updatedRows = await exec(manager,
+      `UPDATE tier_purchase
+          SET status = 'active', starts_at = $2, ends_at = $3,
+              queue_position = NULL, updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [purchase.id, now, endsAt]
+    )
+    const updated = updatedRows[0]
+    activated.push(updated)
+    events.push(tierEvent("tier.activated", updated))
+    notifications.push(
+      await tierNotificationRecord(manager, "tier_activated", updated, emailCache)
+    )
+  }
+
+  // 1. Expire active tiers whose duration elapsed or whose per-auction target
+  //    auction is no longer open.
+  const activeRows = await exec(manager,
+    `SELECT * FROM tier_purchase
+      WHERE tier = $1 AND status = 'active' AND deleted_at IS NULL
+      ORDER BY id ASC FOR UPDATE`,
+    [tier]
+  )
+  for (const purchase of activeRows) {
+    const timeExpired =
+      purchase.ends_at !== null &&
+      purchase.ends_at !== undefined &&
+      new Date(purchase.ends_at).getTime() <= now.getTime()
+    const targetClosed =
+      purchase.duration_kind === "per_auction" &&
+      !(await isPerAuctionTierTargetOpen(manager, purchase, now))
+    if (timeExpired || targetClosed) {
+      await expirePurchase(purchase)
+    }
+  }
+
+  // 2. Queued per-auction tiers whose auction already ended can never activate.
+  const queuedRows = await exec(manager,
+    `SELECT * FROM tier_purchase
+      WHERE tier = $1 AND status = 'queued' AND deleted_at IS NULL
+      ORDER BY queue_position ASC NULLS LAST, created_at ASC, id ASC FOR UPDATE`,
+    [tier]
+  )
+  for (const purchase of queuedRows) {
+    if (
+      purchase.duration_kind === "per_auction" &&
+      !(await isPerAuctionTierTargetOpen(manager, purchase, now))
+    ) {
+      await expirePurchase(purchase)
+    }
+  }
+  await compactTierQueue(manager, tier)
+
+  let activeCountRows = await exec(manager,
+    `SELECT COUNT(*)::int AS count FROM tier_purchase
+      WHERE tier = $1 AND status = 'active' AND deleted_at IS NULL`,
+    [tier]
+  )
+  let activeCount = Number(activeCountRows[0]?.count ?? 0)
+
+  // 3. Promote queued purchases into any free slots first (they paid earlier).
+  if (activeCount < cap) {
+    const waiting = await exec(manager,
+      `SELECT * FROM tier_purchase
+        WHERE tier = $1 AND status = 'queued' AND deleted_at IS NULL
+        ORDER BY queue_position ASC NULLS LAST, created_at ASC, id ASC FOR UPDATE`,
+      [tier]
+    )
+    for (const purchase of waiting) {
+      if (activeCount >= cap) break
+      if (
+        purchase.duration_kind === "per_auction" &&
+        !(await isPerAuctionTierTargetOpen(manager, purchase, now))
+      ) {
+        await expirePurchase(purchase)
+        continue
+      }
+      await activatePurchase(purchase)
+      activeCount += 1
+    }
+    await compactTierQueue(manager, tier)
+  }
+
+  // 4. Paid confirmations: activate when a slot is free, else append to queue
+  //    in first-paid order (updated_at is set at payment confirmation).
+  const pendingPaid = await exec(manager,
+    `SELECT * FROM tier_purchase
+      WHERE tier = $1 AND status = 'paid_confirmed' AND deleted_at IS NULL
+      ORDER BY updated_at ASC, created_at ASC, id ASC FOR UPDATE`,
+    [tier]
+  )
+  let queuedCountRows = await exec(manager,
+    `SELECT COUNT(*)::int AS count FROM tier_purchase
+      WHERE tier = $1 AND status = 'queued' AND deleted_at IS NULL`,
+    [tier]
+  )
+  let queueTail = Number(queuedCountRows[0]?.count ?? 0)
+  for (const purchase of pendingPaid) {
+    if (
+      purchase.duration_kind === "per_auction" &&
+      !(await isPerAuctionTierTargetOpen(manager, purchase, now))
+    ) {
+      await expirePurchase(purchase)
+      continue
+    }
+    if (activeCount < cap) {
+      await activatePurchase(purchase)
+      activeCount += 1
+    } else {
+      queueTail += 1
+      const updatedRows = await exec(manager,
+        `UPDATE tier_purchase
+            SET status = 'queued', queue_position = $2, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [purchase.id, queueTail]
+      )
+      const updated = updatedRows[0]
+      queued.push(updated)
+      notifications.push(
+        await tierNotificationRecord(manager, "tier_queued", updated, emailCache)
+      )
+    }
+  }
+  await compactTierQueue(manager, tier)
+
+  return { events, notifications, activated, expired, queued }
+}
+
+async function findAffectedPerAuctionTiers(
+  manager: any,
+  auction: { id: string; product_id: string }
+): Promise<number[]> {
+  const rows = await exec(manager,
+    `SELECT DISTINCT tier FROM tier_purchase
+      WHERE deleted_at IS NULL
+        AND duration_kind = 'per_auction'
+        AND status IN ('paid_confirmed','active','queued')
+        AND (
+          auction_id = $1
+          OR (auction_id IS NULL AND product_id = $2)
+        )`,
+    [auction.id, auction.product_id]
+  )
+  return rows.map((row: any) => Number(row.tier)).filter((n: number) => Number.isFinite(n))
+}
+
+async function reconcileAuctionLinkedTiers(
+  manager: any,
+  auction: { id: string; product_id: string },
+  now: Date
+): Promise<{ events: any[]; notifications: NotificationRecord[] }> {
+  const events: any[] = []
+  const notifications: NotificationRecord[] = []
+  const tiers = await findAffectedPerAuctionTiers(manager, auction)
+  for (const tier of tiers) {
+    const result = await reconcileTier(manager, tier, now)
+    events.push(...result.events)
+    notifications.push(...result.notifications)
+  }
+  return { events, notifications }
+}
+
 function publicAuctionSummary(row: any, bidCount: number, tier: number | null) {
+  const currentPrice = Number(row.current_price ?? row.starting_price)
   return {
     id: row.id,
     product_id: row.product_id,
     seller_id: row.seller_id,
     status: row.status,
     starting_price: Number(row.starting_price),
-    current_price: Number(row.current_price ?? row.starting_price),
+    current_price: currentPrice,
     bid_count: Number(row.bid_count ?? bidCount ?? 0),
     entry_fee: Number(row.entry_fee),
     ends_at: row.ends_at,
@@ -312,6 +676,7 @@ function publicAuctionSummary(row: any, bidCount: number, tier: number | null) {
         : row.buy_now_price === null || row.buy_now_price === undefined
         ? null
         : Number(row.buy_now_price),
+    reserve_met: reserveMetFor(row.reserve_price, currentPrice),
     tier,
     tier_badge: tier,
   }
@@ -363,6 +728,42 @@ class AuctionModuleService extends MedusaService({
   async getPlatformSettings(): Promise<Record<string, any>> {
     const manager = (this as any).baseRepository_.getFreshManager()
     return await getSettingsMap(manager)
+  }
+
+  @InjectTransactionManager()
+  async getVendorAuctionSettings(
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<{ settings: any }> {
+    const manager = sharedContext!.transactionManager as any
+    const settings = await getSettingsMap(manager)
+    const tiers = TIER_VALUES.map((tier) => {
+      const prices: Record<string, number> = {}
+      for (const durationKind of DURATION_KINDS) {
+        prices[durationKind] = toNumberSetting(
+          settings,
+          `tier.price.${tier}.${durationKind}`
+        )
+      }
+      return {
+        tier: Number(tier),
+        slot_cap: toNumberSetting(settings, `tier.slot_cap.${tier}`),
+        prices,
+      }
+    })
+    return {
+      settings: {
+        entry_fee: {
+          default: toNumberSetting(settings, "entry_fee.default"),
+          min: toNumberSetting(settings, "entry_fee.min"),
+          max: toNumberSetting(settings, "entry_fee.max"),
+        },
+        duration: {
+          min_days: toNumberSetting(settings, "auction.duration.min_days"),
+          max_days: toNumberSetting(settings, "auction.duration.max_days"),
+        },
+        tiers,
+      },
+    }
   }
 
   @InjectTransactionManager()
@@ -958,6 +1359,8 @@ class AuctionModuleService extends MedusaService({
       [auction.id]
     )
 
+    const tierResult = await reconcileAuctionLinkedTiers(manager, auction, now)
+
     return {
       auction: updatedAuction[0],
       refunded_entry_fees: refundedEntryFees,
@@ -965,6 +1368,8 @@ class AuctionModuleService extends MedusaService({
       refunded_count: refundedEntryFees.length,
       refunded_total: refundedTotal,
       seller_id: auction.seller_id,
+      tier_events: tierResult.events,
+      tier_notifications: tierResult.notifications,
     }
   }
 
@@ -982,14 +1387,99 @@ class AuctionModuleService extends MedusaService({
     if (!rows.length) {
       throw notFound("auction_not_found", "Auction not found")
     }
-    if (rows[0].status !== AuctionStatus.WINNER_PENDING) {
+    const auction = rows[0]
+    if (auction.status !== AuctionStatus.WINNER_PENDING) {
       throw badRequest(
         "invalid_auction_status",
         "Auction must be in winner_pending status to confirm receipt"
       )
     }
+
+    // If the original winner missed the 48h window, the vendor is confirming
+    // the second-chance runner-up; promote them to the effective winner.
+    let winnerCustomerId = auction.winner_customer_id
+    let winnerBidId = auction.winner_bid_id
+    if (auction.second_chance_customer_id) {
+      winnerCustomerId = auction.second_chance_customer_id
+      const bidRows = await exec(manager,
+        `SELECT id FROM bid
+          WHERE auction_id = $1 AND customer_id = $2 AND deleted_at IS NULL
+          ORDER BY amount DESC, created_at ASC, id ASC LIMIT 1`,
+        [auction.id, winnerCustomerId]
+      )
+      winnerBidId = bidRows[0]?.id ?? winnerBidId
+    }
     const updated = await exec(manager,
-      `UPDATE auction SET status = 'winner_confirmed', updated_at = now()
+      `UPDATE auction
+          SET status = 'winner_confirmed',
+              winner_customer_id = $2,
+              winner_bid_id = $3,
+              second_chance_customer_id = NULL,
+              second_chance_expires_at = NULL,
+              updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [input.auction_id, winnerCustomerId, winnerBidId]
+    )
+    return { auction: updated[0] }
+  }
+
+  @InjectTransactionManager()
+  async markShipped(
+    input: { seller_id: string; auction_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<{ auction: any }> {
+    const manager = sharedContext!.transactionManager as any
+    const rows = await exec(manager,
+      `SELECT * FROM auction
+        WHERE id = $1 AND seller_id = $2 AND deleted_at IS NULL FOR UPDATE`,
+      [input.auction_id, input.seller_id]
+    )
+    if (!rows.length) {
+      throw notFound("auction_not_found", "Auction not found")
+    }
+    if (rows[0].status !== AuctionStatus.WINNER_CONFIRMED) {
+      throw badRequest(
+        "invalid_auction_status",
+        "Auction must be in winner_confirmed status to mark shipped"
+      )
+    }
+    const updated = await exec(manager,
+      `UPDATE auction
+          SET status = 'shipped', shipped_at = now(), updated_at = now()
+        WHERE id = $1 RETURNING *`,
+      [input.auction_id]
+    )
+    return { auction: updated[0] }
+  }
+
+  @InjectTransactionManager()
+  async buyerConfirmReceipt(
+    input: { auction_id: string; customer_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<{ auction: any }> {
+    const manager = sharedContext!.transactionManager as any
+    const auction = await lockAuction(manager, input.auction_id)
+    if (!auction) {
+      throw notFound("auction_not_found", "Auction not found")
+    }
+    const winnerCustomerId = effectiveWinnerCustomerId(auction)
+    if (!winnerCustomerId || winnerCustomerId !== input.customer_id) {
+      throw forbidden("not_winner", "Only the auction winner can confirm receipt")
+    }
+    if (auction.status === AuctionStatus.COMPLETED) {
+      return { auction }
+    }
+    if (
+      auction.status !== AuctionStatus.WINNER_CONFIRMED &&
+      auction.status !== AuctionStatus.SHIPPED
+    ) {
+      throw badRequest(
+        "invalid_auction_status",
+        "Auction must be winner_confirmed or shipped to confirm receipt"
+      )
+    }
+    const updated = await exec(manager,
+      `UPDATE auction SET status = 'completed', updated_at = now()
         WHERE id = $1 RETURNING *`,
       [input.auction_id]
     )
@@ -1017,7 +1507,7 @@ class AuctionModuleService extends MedusaService({
     )
     const rows = await exec(manager,
       `SELECT a.id, a.product_id, a.seller_id, a.status, a.starting_price,
-              a.entry_fee, a.starts_at, a.ends_at, a.buy_now_price,
+              a.reserve_price, a.entry_fee, a.starts_at, a.ends_at, a.buy_now_price,
               COALESCE(bs.max_amount, a.starting_price) AS current_price,
               COALESCE(bs.bid_count, 0) AS bid_count,
               t.tier AS tier
@@ -1111,6 +1601,7 @@ class AuctionModuleService extends MedusaService({
           : Number(row.shipping_fee),
       tier,
       tier_badge: tier,
+      reserve_met: reserveMetFor(row.reserve_price, currentPrice),
       created_at: row.created_at,
       bids,
     }
@@ -1264,6 +1755,11 @@ class AuctionModuleService extends MedusaService({
         bid_count: stats.bidCount,
         extended: false,
         idempotent: true,
+        auction_id: auction.id,
+        customer_id: input.customer_id,
+        seller_id: auction.seller_id,
+        product_id: auction.product_id,
+        previous_highest_bidder_id: null,
       }
     }
 
@@ -1275,10 +1771,27 @@ class AuctionModuleService extends MedusaService({
       throw badRequest("auction_not_live", "Auction is not live")
     }
 
+    const settings = await getSettingsMap(manager)
+    const suspensionThreshold = toNumberSetting(settings, "bidder.suspension_threshold")
+    if (suspensionThreshold > 0) {
+      const nonPayRows = await exec(manager,
+        `SELECT COUNT(*)::int AS count FROM auction
+          WHERE non_payer_customer_id = $1 AND deleted_at IS NULL`,
+        [input.customer_id]
+      )
+      if (Number(nonPayRows[0]?.count ?? 0) >= suspensionThreshold) {
+        throw forbidden(
+          "bidder_suspended",
+          "Bidder is suspended due to repeated non-payment"
+        )
+      }
+    }
+
+    const feeStatuses = ENTRY_FEE_BIDDING_STATUSES.map((s) => `'${s}'`).join(",")
     const confirmedFee = await exec(manager,
       `SELECT id FROM entry_fee_payment
         WHERE auction_id = $1 AND customer_id = $2
-          AND status = 'confirmed' AND deleted_at IS NULL
+          AND status IN (${feeStatuses}) AND deleted_at IS NULL
         LIMIT 1`,
       [auction.id, input.customer_id]
     )
@@ -1291,6 +1804,10 @@ class AuctionModuleService extends MedusaService({
 
     const bidRows = await getBidRows(manager, auction.id)
     const stats = summarizeBids(bidRows)
+    const previousHighestBidderId =
+      stats.highestBid && stats.highestBid.customer_id !== input.customer_id
+        ? stats.highestBid.customer_id
+        : null
     const currentPrice =
       stats.currentPrice === null
         ? Number(auction.starting_price)
@@ -1368,6 +1885,9 @@ class AuctionModuleService extends MedusaService({
       extension_seconds_used: extensionSecondsUsed,
       auction_id: auction.id,
       customer_id: input.customer_id,
+      seller_id: auction.seller_id,
+      product_id: auction.product_id,
+      previous_highest_bidder_id: previousHighestBidderId,
       idempotent: false,
     }
   }
@@ -1392,10 +1912,27 @@ class AuctionModuleService extends MedusaService({
       throw badRequest("auction_not_live", "Auction is not live")
     }
 
+    const settings = await getSettingsMap(manager)
+    const suspensionThreshold = toNumberSetting(settings, "bidder.suspension_threshold")
+    if (suspensionThreshold > 0) {
+      const nonPayRows = await exec(manager,
+        `SELECT COUNT(*)::int AS count FROM auction
+          WHERE non_payer_customer_id = $1 AND deleted_at IS NULL`,
+        [input.customer_id]
+      )
+      if (Number(nonPayRows[0]?.count ?? 0) >= suspensionThreshold) {
+        throw forbidden(
+          "bidder_suspended",
+          "Bidder is suspended due to repeated non-payment"
+        )
+      }
+    }
+
+    const feeStatuses = ENTRY_FEE_BIDDING_STATUSES.map((s) => `'${s}'`).join(",")
     const confirmedFee = await exec(manager,
       `SELECT id FROM entry_fee_payment
         WHERE auction_id = $1 AND customer_id = $2
-          AND status = 'confirmed' AND deleted_at IS NULL
+          AND status IN (${feeStatuses}) AND deleted_at IS NULL
         LIMIT 1`,
       [auction.id, input.customer_id]
     )
@@ -1441,9 +1978,15 @@ class AuctionModuleService extends MedusaService({
           SET status = 'winner_pending',
               winner_customer_id = $2,
               winner_bid_id = $3,
+              winner_deadline_at = $4,
               updated_at = now()
         WHERE id = $1 RETURNING *`,
-      [auction.id, input.customer_id, bid.id]
+      [
+        auction.id,
+        input.customer_id,
+        bid.id,
+        new Date(now.getTime() + WINNER_WINDOW_MS),
+      ]
     )
     const updatedAuction = updated[0]
     const tier = await getActiveTier(manager, updatedAuction, now)
@@ -1459,6 +2002,7 @@ class AuctionModuleService extends MedusaService({
       ends_at: updatedAuction.ends_at,
       starts_at: updatedAuction.starts_at,
       buy_now_price: null,
+      reserve_met: reserveMetFor(updatedAuction.reserve_price, price),
       tier,
       tier_badge: tier,
     }
@@ -1469,6 +2013,7 @@ class AuctionModuleService extends MedusaService({
       ends_at: updatedAuction.ends_at,
       status: updatedAuction.status,
       winner_bid_id: bid.id,
+      winner_deadline_at: updatedAuction.winner_deadline_at,
       auction_id: updatedAuction.id,
       customer_id: input.customer_id,
     }
@@ -1661,12 +2206,13 @@ class AuctionModuleService extends MedusaService({
     }
     const auction = rows[0]
     const ended = auctionIsEnded(auction, now)
-    if (!ended || !auction.winner_customer_id) {
+    const winnerCustomerId = effectiveWinnerCustomerId(auction)
+    if (!ended || !winnerCustomerId) {
       throw notFound("not_found", "Not found")
     }
 
     if (input.actor_type === "customer") {
-      if (auction.winner_customer_id !== input.actor_id) {
+      if (winnerCustomerId !== input.actor_id) {
         throw notFound("not_found", "Not found")
       }
       const contact = await loadSellerContact(manager, auction.seller_id)
@@ -1679,7 +2225,7 @@ class AuctionModuleService extends MedusaService({
       input.seller_id &&
       input.seller_id === auction.seller_id
     ) {
-      const contact = await loadCustomerContact(manager, auction.winner_customer_id)
+      const contact = await loadCustomerContact(manager, winnerCustomerId)
       if (!contact) throw notFound("not_found", "Not found")
       return { auction_id: auction.id, contact }
     }
@@ -1708,10 +2254,11 @@ class AuctionModuleService extends MedusaService({
     }
 
     let openedBy: "buyer" | "vendor"
+    const disputeWinnerId = effectiveWinnerCustomerId(auction)
     if (input.actor_type === "customer") {
       if (
-        !auction.winner_customer_id ||
-        auction.winner_customer_id !== input.actor_id ||
+        !disputeWinnerId ||
+        disputeWinnerId !== input.actor_id ||
         !auctionIsEnded(auction, now)
       ) {
         throw forbidden(
@@ -1787,8 +2334,44 @@ class AuctionModuleService extends MedusaService({
       opened_by: openedBy,
       actor_type: input.actor_type,
       actor_id: input.actor_id,
-      winner_customer_id: auction.winner_customer_id ?? null,
+      winner_customer_id: disputeWinnerId,
       seller_id: auction.seller_id,
+    }
+  }
+
+  @InjectTransactionManager()
+  async listMyDisputes(
+    input: { customer_id: string; limit?: any; offset?: any },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<{ disputes: any[]; count: number; limit: number; offset: number }> {
+    const manager = sharedContext!.transactionManager as any
+    const { limit, offset } = parsePagination({
+      limit: input.limit,
+      offset: input.offset,
+    })
+    const countRows = await exec(manager,
+      `SELECT COUNT(*)::int AS count
+         FROM dispute d
+         JOIN auction a ON a.id = d.auction_id AND a.deleted_at IS NULL
+        WHERE d.deleted_at IS NULL
+          AND (a.winner_customer_id = $1 OR a.second_chance_customer_id = $1)`,
+      [input.customer_id]
+    )
+    const rows = await exec(manager,
+      `SELECT d.*
+         FROM dispute d
+         JOIN auction a ON a.id = d.auction_id AND a.deleted_at IS NULL
+        WHERE d.deleted_at IS NULL
+          AND (a.winner_customer_id = $1 OR a.second_chance_customer_id = $1)
+        ORDER BY d.created_at DESC, d.id DESC
+        LIMIT $2 OFFSET $3`,
+      [input.customer_id, limit, offset]
+    )
+    return {
+      disputes: rows,
+      count: Number(countRows[0]?.count ?? 0),
+      limit,
+      offset,
     }
   }
 
@@ -2110,7 +2693,13 @@ class AuctionModuleService extends MedusaService({
       offset?: any
     },
     @MedusaContext() sharedContext?: Context<any>
-  ): Promise<{ tier_purchases: any[]; count: number; limit: number; offset: number }> {
+  ): Promise<{
+    tier_purchases: any[]
+    count: number
+    limit: number
+    offset: number
+    slots_by_tier: Record<string, any>
+  }> {
     const manager = sharedContext!.transactionManager as any
     const { limit, offset } = parsePagination({
       limit: input.limit,
@@ -2144,11 +2733,50 @@ class AuctionModuleService extends MedusaService({
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset]
     )
+
+    const settings = await getSettingsMap(manager)
+    const slotsByTier: Record<string, any> = {}
+    const slotByTierNumber: Record<number, any> = {}
+    for (const tier of TIER_VALUES) {
+      const tierNumber = Number(tier)
+      const occupancyRows = await exec(manager,
+        `SELECT COUNT(*)::int AS count FROM tier_purchase
+          WHERE tier = $1 AND status = 'active' AND deleted_at IS NULL`,
+        [tierNumber]
+      )
+      const queueRows = await exec(manager,
+        `SELECT COUNT(*)::int AS count FROM tier_purchase
+          WHERE tier = $1 AND status = 'queued' AND deleted_at IS NULL`,
+        [tierNumber]
+      )
+      const info = {
+        tier: tierNumber,
+        slot_occupancy: Number(occupancyRows[0]?.count ?? 0),
+        slot_cap: toNumberSetting(settings, `tier.slot_cap.${tierNumber}`),
+        queue_length: Number(queueRows[0]?.count ?? 0),
+      }
+      slotsByTier[String(tierNumber)] = info
+      slotByTierNumber[tierNumber] = info
+    }
+    const enrichedRows = rows.map((row: any) => {
+      const info = slotByTierNumber[Number(row.tier)] ?? {
+        slot_occupancy: 0,
+        slot_cap: toNumberSetting(settings, `tier.slot_cap.${Number(row.tier)}`),
+        queue_length: 0,
+      }
+      return {
+        ...row,
+        slot_occupancy: info.slot_occupancy,
+        slot_cap: info.slot_cap,
+        queue_length: info.queue_length,
+      }
+    })
     return {
-      tier_purchases: rows,
+      tier_purchases: enrichedRows,
       count: Number(countRows[0]?.count ?? 0),
       limit,
       offset,
+      slots_by_tier: slotsByTier,
     }
   }
 
@@ -2369,7 +2997,12 @@ class AuctionModuleService extends MedusaService({
   async revokeTierPurchase(
     input: { purchase_id: string; admin_id: string },
     @MedusaContext() sharedContext?: Context<any>
-  ): Promise<{ tier_purchase: any; ledger_entry: any }> {
+  ): Promise<{
+    tier_purchase: any
+    ledger_entry: any
+    tier_events: any[]
+    tier_notifications: NotificationRecord[]
+  }> {
     const manager = sharedContext!.transactionManager as any
     const rows = await exec(manager,
       `SELECT * FROM tier_purchase
@@ -2416,7 +3049,26 @@ class AuctionModuleService extends MedusaService({
       note: "tier_revoked",
     })
 
-    return { tier_purchase: updatedPurchase, ledger_entry: ledger }
+    const now = new Date()
+    const events: any[] = []
+    const notifications: NotificationRecord[] = []
+    if (purchase.status === TierPurchaseStatus.ACTIVE) {
+      events.push(tierEvent("tier.expired", updatedPurchase))
+      const emailCache = new Map<string, string | null>()
+      notifications.push(
+        await tierNotificationRecord(manager, "tier_expired", updatedPurchase, emailCache)
+      )
+    }
+    const reconciled = await reconcileTier(manager, Number(updatedPurchase.tier), now)
+    events.push(...reconciled.events)
+    notifications.push(...reconciled.notifications)
+
+    return {
+      tier_purchase: updatedPurchase,
+      ledger_entry: ledger,
+      tier_events: events,
+      tier_notifications: notifications,
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -2596,6 +3248,723 @@ class AuctionModuleService extends MedusaService({
       auction_seller_id: auction?.seller_id ?? null,
       winner_customer_id: auction?.winner_customer_id ?? null,
       decision,
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Scheduled jobs (Stage A3)
+  // -------------------------------------------------------------------------
+
+  @InjectTransactionManager()
+  async processAuctionLifecycle(
+    input: { auction_id: string; now: Date },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<any> {
+    const manager = sharedContext!.transactionManager as any
+    const now = input.now instanceof Date ? input.now : new Date(input.now)
+    const nowMs = now.getTime()
+    const out: {
+      events: any[]
+      notifications: NotificationRecord[]
+      started: boolean
+      closed: boolean
+      ended_status: string | null
+      second_chance: boolean
+      no_sale: boolean
+    } = {
+      events: [],
+      notifications: [],
+      started: false,
+      closed: false,
+      ended_status: null,
+      second_chance: false,
+      no_sale: false,
+    }
+
+    let current = await lockAuction(manager, input.auction_id)
+    if (!current) return out
+
+    if (
+      current.status === AuctionStatus.SCHEDULED &&
+      new Date(current.starts_at).getTime() <= nowMs
+    ) {
+      const updatedRows = await exec(manager,
+        `UPDATE auction SET status = 'live', updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [current.id]
+      )
+      current = updatedRows[0]
+      out.started = true
+      out.events.push({
+        name: "auction.started",
+        data: {
+          auction_id: current.id,
+          seller_id: current.seller_id,
+          starts_at: current.starts_at,
+          ends_at: current.ends_at,
+        },
+      })
+    }
+
+    if (
+      current.status === AuctionStatus.LIVE &&
+      new Date(current.ends_at).getTime() <= nowMs
+    ) {
+      const bidRows = await getBidRows(manager, current.id)
+      const stats = summarizeBids(bidRows)
+      const productTitle = await getProductTitle(manager, current.product_id)
+      const sellerEmail = await getSellerEmail(manager, current.seller_id)
+      const baseData = { product_title: productTitle, auction_id: current.id }
+
+      if (!stats.highestBid) {
+        const updatedRows = await exec(manager,
+          `UPDATE auction
+              SET status = 'no_sale', winner_customer_id = NULL,
+                  winner_bid_id = NULL, second_chance_customer_id = NULL,
+                  second_chance_expires_at = NULL, updated_at = now()
+            WHERE id = $1 RETURNING *`,
+          [current.id]
+        )
+        current = updatedRows[0]
+        out.closed = true
+        out.ended_status = "no_sale"
+        out.no_sale = true
+        out.events.push({
+          name: "auction.ended",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            status: "no_sale",
+            final_price: Number(current.starting_price),
+            bid_count: 0,
+          },
+        })
+        out.events.push({
+          name: "auction.no_sale",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            reason: "no_bids",
+          },
+        })
+        out.notifications.push({
+          type: "no_sale",
+          scope_id: current.id,
+          user_id: current.seller_id,
+          role: "seller",
+          email: sellerEmail,
+          resource_type: "auction",
+          data: { ...baseData, role: "seller", reason: "no_bids" },
+        })
+        return out
+      }
+
+      const finalPrice = Number(stats.highestBid.amount)
+      const reservePrice =
+        current.reserve_price === null || current.reserve_price === undefined
+          ? null
+          : Number(current.reserve_price)
+      if (reservePrice !== null && finalPrice < reservePrice) {
+        const updatedRows = await exec(manager,
+          `UPDATE auction
+              SET status = 'reserve_not_met', winner_customer_id = NULL,
+                  winner_bid_id = NULL, second_chance_customer_id = NULL,
+                  second_chance_expires_at = NULL, updated_at = now()
+            WHERE id = $1 RETURNING *`,
+          [current.id]
+        )
+        current = updatedRows[0]
+        out.closed = true
+        out.ended_status = "reserve_not_met"
+        out.events.push({
+          name: "auction.ended",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            status: "reserve_not_met",
+            final_price: finalPrice,
+            bid_count: stats.bidCount,
+          },
+        })
+        out.events.push({
+          name: "auction.reserve_not_met",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            final_price: finalPrice,
+            bid_count: stats.bidCount,
+          },
+        })
+        out.notifications.push({
+          type: "reserve_not_met",
+          scope_id: current.id,
+          user_id: current.seller_id,
+          role: "seller",
+          email: sellerEmail,
+          resource_type: "auction",
+          data: {
+            ...baseData,
+            role: "seller",
+            amount: finalPrice,
+          },
+        })
+        return out
+      }
+
+      const deadline = new Date(nowMs + WINNER_WINDOW_MS)
+      const winnerCustomerId = stats.highestBid.customer_id
+      const winnerBidId = stats.highestBid.id
+      const updatedRows = await exec(manager,
+        `UPDATE auction
+            SET status = 'winner_pending', winner_customer_id = $2,
+                winner_bid_id = $3, winner_deadline_at = $4,
+                second_chance_customer_id = NULL,
+                second_chance_expires_at = NULL, updated_at = now()
+          WHERE id = $1 RETURNING *`,
+        [current.id, winnerCustomerId, winnerBidId, deadline]
+      )
+      current = updatedRows[0]
+      out.closed = true
+      out.ended_status = "winner_pending"
+      const winnerEmail = await getCustomerEmail(manager, winnerCustomerId)
+      out.events.push({
+        name: "auction.ended",
+        data: {
+          auction_id: current.id,
+          seller_id: current.seller_id,
+          status: "winner_pending",
+          final_price: finalPrice,
+          bid_count: stats.bidCount,
+          winner_customer_id: winnerCustomerId,
+          winner_bid_id: winnerBidId,
+        },
+      })
+      out.events.push({
+        name: "auction.won",
+        data: {
+          auction_id: current.id,
+          seller_id: current.seller_id,
+          winner_customer_id: winnerCustomerId,
+          winner_bid_id: winnerBidId,
+          amount: finalPrice,
+          deadline,
+        },
+      })
+      out.notifications.push({
+        type: "won",
+        scope_id: current.id,
+        user_id: winnerCustomerId,
+        role: "customer",
+        email: winnerEmail,
+        resource_type: "auction",
+        data: {
+          ...baseData,
+          role: "winner",
+          amount: finalPrice,
+          deadline,
+        },
+      })
+      out.notifications.push({
+        type: "won",
+        scope_id: current.id,
+        user_id: current.seller_id,
+        role: "seller",
+        email: sellerEmail,
+        resource_type: "auction",
+        data: {
+          ...baseData,
+          role: "seller",
+          amount: finalPrice,
+          deadline,
+        },
+      })
+      return out
+    }
+
+    if (current.status === AuctionStatus.WINNER_PENDING) {
+      const productTitle = await getProductTitle(manager, current.product_id)
+      const sellerEmail = await getSellerEmail(manager, current.seller_id)
+      const baseData = { product_title: productTitle, auction_id: current.id }
+      const secondChanceId = current.second_chance_customer_id
+      const secondChanceExpiresAt = current.second_chance_expires_at
+        ? new Date(current.second_chance_expires_at)
+        : null
+      const winnerDeadlineAt = current.winner_deadline_at
+        ? new Date(current.winner_deadline_at)
+        : new Date(new Date(current.updated_at).getTime() + WINNER_WINDOW_MS)
+
+      if (
+        secondChanceId &&
+        secondChanceExpiresAt &&
+        secondChanceExpiresAt.getTime() <= nowMs
+      ) {
+        const runnerUpEmail = await getCustomerEmail(manager, secondChanceId)
+        const updatedRows = await exec(manager,
+          `UPDATE auction
+              SET status = 'no_sale', winner_customer_id = NULL,
+                  winner_bid_id = NULL, second_chance_customer_id = NULL,
+                  second_chance_expires_at = NULL, updated_at = now()
+            WHERE id = $1 RETURNING *`,
+          [current.id]
+        )
+        current = updatedRows[0]
+        out.closed = true
+        out.ended_status = "no_sale"
+        out.no_sale = true
+        out.events.push({
+          name: "auction.no_sale",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            reason: "second_chance_expired",
+          },
+        })
+        out.notifications.push({
+          type: "no_sale",
+          scope_id: current.id,
+          user_id: current.seller_id,
+          role: "seller",
+          email: sellerEmail,
+          resource_type: "auction",
+          data: { ...baseData, role: "seller", reason: "second_chance_expired" },
+        })
+        out.notifications.push({
+          type: "no_sale",
+          scope_id: current.id,
+          user_id: secondChanceId,
+          role: "customer",
+          email: runnerUpEmail,
+          resource_type: "auction",
+          data: { ...baseData, role: "runner_up", reason: "second_chance_expired" },
+        })
+        return out
+      }
+
+      if (!secondChanceId && winnerDeadlineAt.getTime() <= nowMs) {
+        const originalWinnerId = current.winner_customer_id
+        if (!originalWinnerId) {
+          const updatedRows = await exec(manager,
+            `UPDATE auction
+                SET status = 'no_sale', winner_customer_id = NULL,
+                    winner_bid_id = NULL, second_chance_customer_id = NULL,
+                    second_chance_expires_at = NULL, updated_at = now()
+              WHERE id = $1 RETURNING *`,
+            [current.id]
+          )
+          current = updatedRows[0]
+          out.closed = true
+          out.ended_status = "no_sale"
+          out.no_sale = true
+          out.events.push({
+            name: "auction.no_sale",
+            data: {
+              auction_id: current.id,
+              seller_id: current.seller_id,
+              reason: "winner_missing",
+            },
+          })
+          out.notifications.push({
+            type: "no_sale",
+            scope_id: current.id,
+            user_id: current.seller_id,
+            role: "seller",
+            email: sellerEmail,
+            resource_type: "auction",
+            data: { ...baseData, role: "seller", reason: "winner_missing" },
+          })
+          return out
+        }
+
+        // Next highest distinct bidder (their highest bid), excluding the
+        // original winner. Eligible only when they meet the reserve, if any.
+        const runnerUpRows = await exec(manager,
+          `SELECT customer_id, MAX(amount) AS max_amount,
+                  MIN(created_at) AS first_bid_at
+             FROM bid
+            WHERE auction_id = $1 AND deleted_at IS NULL
+              AND customer_id <> $2
+            GROUP BY customer_id
+            ORDER BY MAX(amount) DESC, MIN(created_at) ASC, customer_id ASC
+            LIMIT 1`,
+          [current.id, originalWinnerId]
+        )
+        const runnerUp = runnerUpRows[0]
+        const reservePrice =
+          current.reserve_price === null || current.reserve_price === undefined
+            ? null
+            : Number(current.reserve_price)
+        const eligible =
+          runnerUp &&
+          (reservePrice === null || Number(runnerUp.max_amount) >= reservePrice)
+
+        if (!eligible) {
+          // No runner-up: no_sale, and the original winner is recorded as a
+          // non-payer (repeat count is checked when they try to bid again).
+          const updatedRows = await exec(manager,
+            `UPDATE auction
+                SET status = 'no_sale', winner_customer_id = NULL,
+                    winner_bid_id = NULL, second_chance_customer_id = NULL,
+                    second_chance_expires_at = NULL,
+                    non_payer_customer_id = $2,
+                    non_payer_at = $3, updated_at = now()
+              WHERE id = $1 RETURNING *`,
+            [current.id, originalWinnerId, now]
+          )
+          current = updatedRows[0]
+          out.closed = true
+          out.ended_status = "no_sale"
+          out.no_sale = true
+          out.events.push({
+            name: "auction.no_sale",
+            data: {
+              auction_id: current.id,
+              seller_id: current.seller_id,
+              reason: "winner_did_not_pay_no_runner_up",
+              non_payer_customer_id: originalWinnerId,
+            },
+          })
+          out.notifications.push({
+            type: "no_sale",
+            scope_id: current.id,
+            user_id: current.seller_id,
+            role: "seller",
+            email: sellerEmail,
+            resource_type: "auction",
+            data: {
+              ...baseData,
+              role: "seller",
+              reason: "winner_did_not_pay_no_runner_up",
+            },
+          })
+          return out
+        }
+
+        const runnerUpCustomerId = runnerUp.customer_id
+        const runnerUpAmount = Number(runnerUp.max_amount)
+        const secondDeadline = new Date(nowMs + WINNER_WINDOW_MS)
+        const updatedRows = await exec(manager,
+          `UPDATE auction
+              SET non_payer_customer_id = $2,
+                  non_payer_at = $3,
+                  second_chance_customer_id = $4,
+                  second_chance_expires_at = $5,
+                  updated_at = now()
+            WHERE id = $1 RETURNING *`,
+          [
+            current.id,
+            originalWinnerId,
+            now,
+            runnerUpCustomerId,
+            secondDeadline,
+          ]
+        )
+        current = updatedRows[0]
+        out.second_chance = true
+        const runnerUpEmail = await getCustomerEmail(manager, runnerUpCustomerId)
+        out.events.push({
+          name: "auction.second_chance",
+          data: {
+            auction_id: current.id,
+            seller_id: current.seller_id,
+            runner_up_customer_id: runnerUpCustomerId,
+            non_payer_customer_id: originalWinnerId,
+            amount: runnerUpAmount,
+            deadline: secondDeadline,
+          },
+        })
+        out.notifications.push({
+          type: "second_chance",
+          scope_id: current.id,
+          user_id: runnerUpCustomerId,
+          role: "customer",
+          email: runnerUpEmail,
+          resource_type: "auction",
+          data: {
+            ...baseData,
+            role: "runner_up",
+            amount: runnerUpAmount,
+            deadline: secondDeadline,
+          },
+        })
+        out.notifications.push({
+          type: "second_chance",
+          scope_id: current.id,
+          user_id: current.seller_id,
+          role: "seller",
+          email: sellerEmail,
+          resource_type: "auction",
+          data: {
+            ...baseData,
+            role: "seller",
+            amount: runnerUpAmount,
+            deadline: secondDeadline,
+          },
+        })
+        return out
+      }
+    }
+
+    return out
+  }
+
+  @InjectTransactionManager()
+  async processTierLifecycle(
+    input: { tier: number; now: Date },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<any> {
+    const manager = sharedContext!.transactionManager as any
+    const now = input.now instanceof Date ? input.now : new Date(input.now)
+    return await reconcileTier(manager, Number(input.tier), now)
+  }
+
+  @InjectTransactionManager()
+  async collectEndingSoonNotifications(
+    input: { now: Date },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<NotificationRecord[]> {
+    const manager = sharedContext!.transactionManager as any
+    const now = input.now instanceof Date ? input.now : new Date(input.now)
+    const windowEnd = new Date(now.getTime() + 60 * 60 * 1000)
+    const rows = await exec(manager,
+      `SELECT DISTINCT
+              a.id AS auction_id,
+              a.ends_at,
+              a.product_id,
+              p.title AS product_title,
+              b.customer_id,
+              c.email AS customer_email,
+              (SELECT MAX(x.amount) FROM bid x
+                WHERE x.auction_id = a.id AND x.deleted_at IS NULL) AS current_price
+         FROM bid b
+         JOIN auction a ON a.id = b.auction_id AND a.deleted_at IS NULL
+         LEFT JOIN product p ON p.id = a.product_id
+         LEFT JOIN customer c ON c.id = b.customer_id AND c.deleted_at IS NULL
+        WHERE b.deleted_at IS NULL
+          AND a.status = 'live'
+          AND a.ends_at > $1
+          AND a.ends_at <= $2
+        ORDER BY a.id ASC, b.customer_id ASC`,
+      [now, windowEnd]
+    )
+    const notifications: NotificationRecord[] = []
+    for (const row of rows) {
+      notifications.push({
+        type: "ending_soon",
+        scope_id: row.auction_id,
+        user_id: row.customer_id,
+        role: "customer",
+        email: row.customer_email ?? null,
+        resource_type: "auction",
+        data: {
+          product_title: row.product_title ?? null,
+          auction_id: row.auction_id,
+          amount: Number(row.current_price ?? 0),
+          deadline: row.ends_at,
+        },
+      })
+    }
+    return notifications
+  }
+
+  async runAuctionJobs(input: { now?: Date } = {}): Promise<any> {
+    const now = input.now ? new Date(input.now) : new Date()
+    const manager = (this as any).baseRepository_.getFreshManager()
+    const events: any[] = []
+    const notifications: NotificationRecord[] = []
+    const summary: any = {
+      now: now.toISOString(),
+      auctions_processed: 0,
+      started: [] as string[],
+      closed: [] as string[],
+      winner_pending: [] as string[],
+      reserve_not_met: [] as string[],
+      no_sale: [] as string[],
+      second_chance: [] as string[],
+      tier_activated: [] as string[],
+      tier_expired: [] as string[],
+      tier_queued: [] as string[],
+      events,
+      notifications,
+    }
+
+    const candidateRows = await exec(manager,
+      `SELECT id FROM auction
+        WHERE deleted_at IS NULL AND (
+          (status = 'scheduled' AND starts_at <= $1)
+          OR (status = 'live' AND ends_at <= $1)
+          OR (status = 'winner_pending' AND (
+            (second_chance_customer_id IS NOT NULL
+              AND second_chance_expires_at IS NOT NULL
+              AND second_chance_expires_at <= $1)
+            OR (second_chance_customer_id IS NULL
+              AND COALESCE(winner_deadline_at, updated_at + interval '48 hours') <= $1)
+          ))
+        )
+        ORDER BY id ASC`,
+      [now]
+    )
+
+    for (const row of candidateRows) {
+      try {
+        const result = await this.processAuctionLifecycle({
+          auction_id: row.id,
+          now,
+        })
+        summary.auctions_processed += 1
+        if (result?.started) summary.started.push(row.id)
+        if (result?.closed) summary.closed.push(row.id)
+        if (result?.ended_status === "winner_pending") {
+          summary.winner_pending.push(row.id)
+        } else if (result?.ended_status === "reserve_not_met") {
+          summary.reserve_not_met.push(row.id)
+        } else if (result?.ended_status === "no_sale") {
+          summary.no_sale.push(row.id)
+        }
+        if (result?.second_chance) summary.second_chance.push(row.id)
+        if (result?.events?.length) events.push(...result.events)
+        if (result?.notifications?.length) {
+          notifications.push(...result.notifications)
+        }
+      } catch (error: any) {
+        // One bad auction must not block the rest of the run; its transaction
+        // was rolled back by the decorator and the next minute retries it.
+        summary.processing_errors = summary.processing_errors ?? []
+        summary.processing_errors.push({
+          auction_id: row.id,
+          error: error?.message ?? String(error),
+        })
+      }
+    }
+
+    try {
+      const endingSoon = await this.collectEndingSoonNotifications({ now })
+      notifications.push(...endingSoon)
+    } catch (error: any) {
+      summary.processing_errors = summary.processing_errors ?? []
+      summary.processing_errors.push({
+        stage: "ending_soon",
+        error: error?.message ?? String(error),
+      })
+    }
+
+    for (const tier of TIER_VALUES) {
+      try {
+        const result = await this.processTierLifecycle({
+          tier: Number(tier),
+          now,
+        })
+        for (const p of result?.activated ?? []) {
+          summary.tier_activated.push(p.id)
+        }
+        for (const p of result?.expired ?? []) {
+          summary.tier_expired.push(p.id)
+        }
+        for (const p of result?.queued ?? []) {
+          summary.tier_queued.push(p.id)
+        }
+        if (result?.events?.length) events.push(...result.events)
+        if (result?.notifications?.length) {
+          notifications.push(...result.notifications)
+        }
+      } catch (error: any) {
+        summary.processing_errors = summary.processing_errors ?? []
+        summary.processing_errors.push({
+          stage: `tier_${tier}`,
+          error: error?.message ?? String(error),
+        })
+      }
+    }
+
+    return summary
+  }
+
+  // -------------------------------------------------------------------------
+  // Internal notification context helpers (used by event subscribers)
+  // -------------------------------------------------------------------------
+
+  @InjectTransactionManager()
+  async getAuctionNotificationInfo(
+    input: { auction_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<any> {
+    const manager = sharedContext!.transactionManager as any
+    const rows = await exec(manager,
+      `SELECT * FROM auction WHERE id = $1 AND deleted_at IS NULL`,
+      [input.auction_id]
+    )
+    if (!rows.length) return null
+    const auction = rows[0]
+    return {
+      auction,
+      product_title: await getProductTitle(manager, auction.product_id),
+      seller_id: auction.seller_id,
+      seller_email: await getSellerEmail(manager, auction.seller_id),
+      winner_customer_id: effectiveWinnerCustomerId(auction),
+      winner_deadline_at: auction.winner_deadline_at ?? null,
+      second_chance_expires_at: auction.second_chance_expires_at ?? null,
+    }
+  }
+
+  @InjectTransactionManager()
+  async getCustomerEmail(
+    input: { customer_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<string | null> {
+    const manager = sharedContext!.transactionManager as any
+    if (!isNonEmptyString(input.customer_id)) return null
+    return await getCustomerEmail(manager, input.customer_id)
+  }
+
+  @InjectTransactionManager()
+  async getTierPurchaseNotificationInfo(
+    input: { tier_purchase_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<any> {
+    const manager = sharedContext!.transactionManager as any
+    const rows = await exec(manager,
+      `SELECT * FROM tier_purchase WHERE id = $1 AND deleted_at IS NULL`,
+      [input.tier_purchase_id]
+    )
+    if (!rows.length) return null
+    const purchase = rows[0]
+    return {
+      tier_purchase: purchase,
+      seller_email: await getSellerEmail(manager, purchase.seller_id),
+    }
+  }
+
+  @InjectTransactionManager()
+  async getDisputeNotificationInfo(
+    input: { dispute_id: string },
+    @MedusaContext() sharedContext?: Context<any>
+  ): Promise<any> {
+    const manager = sharedContext!.transactionManager as any
+    const rows = await exec(manager,
+      `SELECT * FROM dispute WHERE id = $1 AND deleted_at IS NULL`,
+      [input.dispute_id]
+    )
+    if (!rows.length) return null
+    const dispute = rows[0]
+    const auctionRows = await exec(manager,
+      `SELECT * FROM auction WHERE id = $1 AND deleted_at IS NULL`,
+      [dispute.auction_id]
+    )
+    const auction = auctionRows[0] ?? null
+    const winnerCustomerId = auction ? effectiveWinnerCustomerId(auction) : null
+    return {
+      dispute,
+      auction,
+      product_title: auction
+        ? await getProductTitle(manager, auction.product_id)
+        : null,
+      seller_id: auction?.seller_id ?? null,
+      seller_email: auction
+        ? await getSellerEmail(manager, auction.seller_id)
+        : null,
+      winner_customer_id: winnerCustomerId,
+      winner_email: winnerCustomerId
+        ? await getCustomerEmail(manager, winnerCustomerId)
+        : null,
     }
   }
 

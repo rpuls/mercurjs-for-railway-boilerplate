@@ -7,6 +7,7 @@ export const AuctionStatus = {
   ENDED: "ended",
   WINNER_PENDING: "winner_pending",
   WINNER_CONFIRMED: "winner_confirmed",
+  SHIPPED: "shipped",
   COMPLETED: "completed",
   NO_SALE: "no_sale",
   RESERVE_NOT_MET: "reserve_not_met",
@@ -48,8 +49,12 @@ export const Auction = model.define("auction", {
   shipping_fee: model.number().nullable(),
   winner_customer_id: model.text().index().nullable(),
   winner_bid_id: model.text().nullable(),
+  winner_deadline_at: model.dateTime().nullable(),
+  non_payer_customer_id: model.text().index().nullable(),
+  non_payer_at: model.dateTime().nullable(),
   second_chance_customer_id: model.text().nullable(),
   second_chance_expires_at: model.dateTime().nullable(),
+  shipped_at: model.dateTime().nullable(),
 })
 
 export default Auction
