@@ -9,6 +9,8 @@ import { INavItem, NavItem } from "../nav-item"
 import { Shell } from "../shell"
 
 import { useDashboardExtension } from "../../../extensions"
+import { BidRoomWordmark } from "../../common/logo-box/bidroom-wordmark"
+import { PoweredByGriffin } from "../../common/logo-box/powered-by-griffin"
 import { UserMenu } from "../user-menu"
 
 export const SettingsLayout = () => {
@@ -86,14 +88,15 @@ const SettingsSidebar = () => {
 
   return (
     <aside className="relative flex flex-1 flex-col justify-between overflow-y-auto">
-      <div className="bg-ui-bg-subtle sticky top-0">
+      <div className="bg-ui-bg-subtle sticky top-0 shrink-0">
+        <BrandRow />
         <Header />
         <div className="flex items-center justify-center px-3">
           <Divider variant="dashed" />
         </div>
       </div>
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col overflow-y-auto">
+      <div className="flex flex-1 flex-col justify-between">
+        <div className="flex flex-1 flex-col">
           <RadixCollapsibleSection
             label={t("app.nav.settings.general")}
             items={routes}
@@ -106,9 +109,6 @@ const SettingsSidebar = () => {
               label={t("app.nav.settings.developer")}
               items={developerRoutes}
             /> */}
-          <div className="flex items-center justify-center px-3">
-            <Divider variant="dashed" />
-          </div>
           <RadixCollapsibleSection
             label={t("app.nav.settings.myAccount")}
             items={myAccountRoutes}
@@ -125,11 +125,31 @@ const SettingsSidebar = () => {
             </Fragment>
           )}
         </div>
-        <div className="bg-ui-bg-subtle sticky bottom-0">
+        <div className="bg-ui-bg-subtle sticky bottom-0 shrink-0">
           <UserSection />
+          <SidebarAttribution />
         </div>
       </div>
     </aside>
+  )
+}
+
+const BrandRow = () => {
+  return (
+    <div className="flex items-center justify-center px-3 pb-1 pt-4">
+      <BidRoomWordmark size="md" className="text-ui-fg-base" />
+    </div>
+  )
+}
+
+const SidebarAttribution = () => {
+  return (
+    <div className="flex flex-col items-center px-3 pb-6">
+      <div className="w-full py-2.5">
+        <Divider variant="dashed" />
+      </div>
+      <PoweredByGriffin width={104} />
+    </div>
   )
 }
 

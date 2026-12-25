@@ -7,7 +7,8 @@ import {
   NavigationItem,
 } from "@/components/atoms"
 import { useUnreads } from "@talkjs/react"
-import { usePathname } from "next/navigation"
+import { useParams, usePathname } from "next/navigation"
+import { getAuctionStrings } from "@/lib/auction-strings"
 
 const navigationItems = [
   {
@@ -15,7 +16,11 @@ const navigationItems = [
     href: "/user/orders",
   },
   {
-
+    label: "My Bids",
+    href: "/user/bids",
+    myBids: true,
+  },
+  {
     label: "Messages",
     href: "/user/messages",
   },
@@ -40,17 +45,21 @@ const navigationItems = [
 export const UserNavigation = () => {
   const unreads = useUnreads()
   const path = usePathname()
+  const params = useParams()
+  const strings = getAuctionStrings(
+    typeof params?.locale === "string" ? params.locale : undefined
+  )
 
   return (
     <Card className="h-min">
       {navigationItems.map((item) => (
         <NavigationItem
-          key={item.label}
+          key={item.href}
           href={item.href}
-          active={path === item.href}
+          active={path.endsWith(item.href)}
           className="relative"
         >
-          {item.label}
+          {item.myBids ? strings.nav.myBids : item.label}
           {item.label === "Messages" && Boolean(unreads?.length) && (
             <Badge className="absolute top-3 left-24 w-4 h-4 p-0">
               {unreads?.length}
@@ -61,7 +70,7 @@ export const UserNavigation = () => {
       <Divider className="my-2" />
       <NavigationItem
         href={"/user/settings"}
-        active={path === "/user/settings"}
+        active={path.endsWith("/user/settings")}
       >
         Settings
       </NavigationItem>

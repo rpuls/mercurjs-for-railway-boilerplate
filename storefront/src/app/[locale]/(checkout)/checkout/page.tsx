@@ -15,6 +15,7 @@ import { Suspense } from "react"
 export const metadata: Metadata = {
   title: "Checkout",
   description: "My cart page - Checkout",
+  robots: { index: false, follow: false },
 }
 
 export default async function CheckoutPage({}) {

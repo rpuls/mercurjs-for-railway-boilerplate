@@ -1,10 +1,7 @@
 import {
-  BannerSection,
-  BlogSection,
   Hero,
   HomeCategories,
   HomeProductSection,
-  ShopByStyleSection,
 } from "@/components/sections"
 
 import type { Metadata } from "next"
@@ -12,6 +9,7 @@ import { headers } from "next/headers"
 import Script from "next/script"
 import { listRegions } from "@/lib/data/regions"
 import { toHreflang } from "@/lib/helpers/hreflang"
+import { HomeLiveAuctions } from "@/components/auctions/HomeLiveAuctions"
 
 export async function generateMetadata({
   params,
@@ -48,10 +46,12 @@ export async function generateMetadata({
     languages = { [toHreflang(locale)]: `${baseUrl}/${locale}` }
   }
 
-  const title = "Home"
+  const title = "New & Used Phone Auctions in Egypt"
   const description =
-    "Welcome to Mercur B2C Demo! Create a modern marketplace that you own and customize in every aspect with high-performance, fully customizable storefront."
-  const ogImage = "/B2C_Storefront_Open_Graph.png"
+    "New and used phone auctions in Egypt. Buy and sell verified smartphones from trusted sellers on BidRoom."
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"
+  const fullTitle = `${title} | ${siteName}`
+  const ogImage = "/images/hero/phones-hero.jpg"
   const canonical = `${baseUrl}/${locale}`
 
   return {
@@ -72,34 +72,27 @@ export async function generateMetadata({
       canonical,
       languages: {
         ...languages,
-        "x-default": baseUrl,
+        "x-default": `${baseUrl}/${locale}`,
       },
     },
     openGraph: {
-      title: `${title} | ${
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "Mercur B2C Demo - Marketplace Storefront"
-      }`,
+      title: fullTitle,
       description,
       url: canonical,
-      siteName:
-        process.env.NEXT_PUBLIC_SITE_NAME ||
-        "Mercur B2C Demo - Marketplace Storefront",
+      siteName,
       type: "website",
       images: [
         {
           url: ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`,
-          width: 1200,
-          height: 630,
-          alt:
-            process.env.NEXT_PUBLIC_SITE_NAME ||
-            "Mercur B2C Demo - Marketplace Storefront",
+          width: 1152,
+          height: 864,
+          alt: siteName,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title,
+      title: fullTitle,
       description,
       images: [ogImage.startsWith("http") ? ogImage : `${baseUrl}${ogImage}`],
     },
@@ -120,17 +113,11 @@ export default async function Home({
 
   const siteName =
     process.env.NEXT_PUBLIC_SITE_NAME ||
-    "Mercur B2C Demo - Marketplace Storefront"
+    "BidRoom"
+  const isArabic = locale?.toLowerCase().startsWith("ar")
 
   return (
     <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start text-primary">
-      <link
-        rel="preload"
-        as="image"
-        href="/images/hero/Image.jpg"
-        imageSrcSet="/images/hero/Image.jpg 700w"
-        imageSizes="(min-width: 1024px) 50vw, 100vw"
-      />
       {/* Organization JSON-LD */}
       <Script
         id="ld-org"
@@ -161,28 +148,43 @@ export default async function Home({
       />
 
       <Hero
-        image="/images/hero/Image.jpg"
-        heading="Snag your style in a flash"
-        paragraph="Buy, sell, and discover pre-loved gems from the trendiest brands."
+        image="/images/hero/phones-hero.jpg"
+        heading={
+          isArabic
+            ? "مزادات موبايلات جديدة ومستعملة في مصر"
+            : "New and used phone auctions in Egypt"
+        }
+        paragraph={
+          isArabic
+            ? "اشترِ وبِع الهواتف الذكية الجديدة والمستعملة الموثوقة من بائعين معتمدين في جميع أنحاء مصر."
+            : "Buy and sell verified new and pre-owned smartphones from trusted sellers across Egypt."
+        }
         buttons={[
-          { label: "Buy now", path: "/categories" },
           {
-            label: "Sell now",
+            label: isArabic ? "تصفح الموبايلات" : "Browse phones",
+            path: `/${locale}/categories`,
+          },
+          {
+            label: isArabic ? "ابدأ البيع" : "Sell now",
             path:
               process.env.NEXT_PUBLIC_VENDOR_URL ||
               "https://vendor.mercurjs.com",
           },
         ]}
       />
+      <HomeLiveAuctions locale={locale} />
       <div className="px-4 lg:px-8 w-full">
-        <HomeProductSection heading="trending listings" locale={locale} home />
+        <HomeProductSection
+          heading={isArabic ? "أحدث العروض" : "Featured listings"}
+          locale={locale}
+          home
+        />
       </div>
       <div className="px-4 lg:px-8 w-full">
-        <HomeCategories heading="SHOP BY CATEGORY" />
+        <HomeCategories
+          heading={isArabic ? "تسوق حسب الفئة" : "SHOP BY CATEGORY"}
+        />
       </div>
-      <BannerSection />
-      <ShopByStyleSection />
-      <BlogSection />
     </main>
   )
 }

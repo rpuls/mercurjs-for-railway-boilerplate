@@ -27,6 +27,7 @@ export const toHreflang = (code: string): string => {
     hk: "zh-HK",
     sg: "en-SG",
     my: "ms-MY",
+    eg: "en-EG",
   }
   return map[code] || code
 }

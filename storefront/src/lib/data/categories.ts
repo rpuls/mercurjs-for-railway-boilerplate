@@ -4,11 +4,13 @@ import { HttpTypes } from "@medusajs/types"
 interface CategoriesProps {
   query?: Record<string, any>
   headingCategories?: string[]
+  includeChildren?: boolean
 }
 
 export const listCategories = async ({
   query,
   headingCategories = [],
+  includeChildren = false,
 }: Partial<CategoriesProps> = {}) => {
   const limit = query?.limit || 100
 
@@ -35,9 +37,9 @@ export const listCategories = async ({
   )
 
   return {
-    categories: childrenCategories.filter(
-      ({ parent_category_id }) => !parent_category_id
-    ),
+    categories: includeChildren
+      ? childrenCategories
+      : childrenCategories.filter(({ parent_category_id }) => !parent_category_id),
     parentCategories: parentCategories,
   }
 }

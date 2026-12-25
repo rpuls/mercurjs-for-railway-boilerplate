@@ -5,6 +5,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { Breadcrumbs } from "@/components/atoms"
 import { AlgoliaProductsListing, ProductListing } from "@/components/sections"
+import { isAlgoliaConfigured } from "@/lib/client"
 import { notFound } from "next/navigation"
 import isBot from "@/lib/helpers/isBot"
 import { headers } from "next/headers"
@@ -49,10 +50,10 @@ export async function generateMetadata({
     }
   }
 
-  const title = `${cat.name} Category`
-  const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
-  }`
+  const title = /phone/i.test(cat.name)
+    ? `${cat.name} in Egypt`
+    : `${cat.name} Phones in Egypt`
+  const description = `Browse ${cat.name} listings from verified sellers in Egypt. EGP prices, condition and battery health on every listing — only on BidRoom.`
   const canonical = `${baseUrl}/${locale}/categories/${cat.handle}`
 
   return {
@@ -62,22 +63,19 @@ export async function generateMetadata({
       canonical,
       languages: {
         ...languages,
-        "x-default": `${baseUrl}/categories/${cat.handle}`,
+        "x-default": `${baseUrl}/${locale}/categories/${cat.handle}`,
       },
     },
     robots: { index: true, follow: true },
     openGraph: {
-      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"}`,
+      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"}`,
       description,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Storefront",
+      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom",
       type: "website",
     },
   }
 }
-
-const ALGOLIA_ID = process.env.NEXT_PUBLIC_ALGOLIA_ID
-const ALGOLIA_SEARCH_KEY = process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_KEY
 
 async function Category({
   params,
@@ -163,8 +161,8 @@ async function Category({
       <h1 className="heading-xl uppercase">{category.name}</h1>
 
       <Suspense fallback={<ProductListingSkeleton />}>
-        {bot || !ALGOLIA_ID || !ALGOLIA_SEARCH_KEY ? (
-          <ProductListing category_id={category.id} showSidebar />
+        {bot || !isAlgoliaConfigured ? (
+          <ProductListing category_id={category.id} locale={locale} />
         ) : (
           <AlgoliaProductsListing
             category_id={category.id}

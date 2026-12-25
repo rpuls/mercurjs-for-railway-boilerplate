@@ -38,7 +38,7 @@ module.exports = defineConfig({
       cookieSecret: process.env.COOKIE_SECRET || 'supersecret'
     }
   },
-  admin: {
+    admin: {
     disable: true,
   },
   plugins: [
@@ -71,6 +71,9 @@ module.exports = defineConfig({
     }
   ],
   modules: [
+    {
+      resolve: './src/modules/auction',
+    },
     {
       resolve: '@medusajs/medusa/file',
       options: {

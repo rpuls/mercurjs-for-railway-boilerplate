@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import { Breadcrumbs } from "@/components/atoms"
 import { AlgoliaProductsListing, ProductListing } from "@/components/sections"
+import { isAlgoliaConfigured } from "@/lib/client"
 import { getRegion } from "@/lib/data/regions"
 import isBot from "@/lib/helpers/isBot"
 import { headers } from "next/headers"
@@ -41,10 +42,9 @@ export async function generateMetadata({
     languages = { [toHreflang(locale)]: `${baseUrl}/${locale}/categories` }
   }
 
-  const title = "All Products"
-  const description = `Browse all products on ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "our store"
-  }`
+  const title = "Used & New Phones in Egypt"
+  const description =
+    "Browse new and pre-owned phones from verified sellers across Egypt — iPhone, Samsung, Xiaomi and more, priced in EGP on BidRoom."
   const canonical = `${baseUrl}/${locale}/categories`
 
   return {
@@ -52,21 +52,18 @@ export async function generateMetadata({
     description,
     alternates: {
       canonical,
-      languages: { ...languages, "x-default": `${baseUrl}/categories` },
+      languages: { ...languages, "x-default": `${baseUrl}/${locale}/categories` },
     },
     robots: { index: true, follow: true },
     openGraph: {
-      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"}`,
+      title: `${title} | ${process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom"}`,
       description,
       url: canonical,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "Storefront",
+      siteName: process.env.NEXT_PUBLIC_SITE_NAME || "BidRoom",
       type: "website",
     },
   }
 }
-
-const ALGOLIA_ID = process.env.NEXT_PUBLIC_ALGOLIA_ID
-const ALGOLIA_SEARCH_KEY = process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_KEY
 
 async function AllCategories({
   params,
@@ -144,8 +141,8 @@ async function AllCategories({
       <h1 className="heading-xl uppercase">All Products</h1>
 
       <Suspense fallback={<ProductListingSkeleton />}>
-        {bot || !ALGOLIA_ID || !ALGOLIA_SEARCH_KEY ? (
-          <ProductListing showSidebar locale={locale} />
+        {bot || !isAlgoliaConfigured ? (
+          <ProductListing locale={locale} />
         ) : (
           <AlgoliaProductsListing
             locale={locale}
