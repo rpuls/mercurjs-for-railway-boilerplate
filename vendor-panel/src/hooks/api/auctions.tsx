@@ -16,6 +16,7 @@ export type AuctionStatus =
   | "ended"
   | "winner_pending"
   | "winner_confirmed"
+  | "shipped"
   | "completed"
   | "no_sale"
   | "reserve_not_met"
@@ -61,6 +62,7 @@ export interface Auction {
   shipping_fee: number | null
   winner_customer_id?: string | null
   winner_bid_id?: string | null
+  shipped_at?: string | null
   created_at: string
   updated_at: string
   current_price: number
@@ -249,6 +251,29 @@ export const useConfirmAuctionReceipt = (
   return useMutation({
     mutationFn: () =>
       fetchQuery(`/vendor/auctions/${id}/confirm-receipt`, {
+        method: "POST",
+        body: {},
+      }),
+    onSuccess: (data, variables, context) => {
+      queryClient.invalidateQueries({
+        queryKey: auctionsQueryKeys.detail(id),
+      })
+      queryClient.invalidateQueries({
+        queryKey: auctionsQueryKeys.lists(),
+      })
+      options?.onSuccess?.(data, variables, context)
+    },
+    ...options,
+  })
+}
+
+export const useMarkAuctionShipped = (
+  id: string,
+  options?: UseMutationOptions<{ auction: Auction }, Error, void>
+) => {
+  return useMutation({
+    mutationFn: () =>
+      fetchQuery(`/vendor/auctions/${id}/mark-shipped`, {
         method: "POST",
         body: {},
       }),

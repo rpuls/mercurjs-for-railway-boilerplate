@@ -3010,6 +3010,7 @@
       "ended": "Ended",
       "winner_pending": "Winner pending",
       "winner_confirmed": "Winner confirmed",
+      "shipped": "Shipped",
       "completed": "Completed",
       "no_sale": "No sale",
       "reserve_not_met": "Reserve not met",
@@ -3126,6 +3127,7 @@
         "shippingFee": "Shipping fee",
         "startsAt": "Starts at",
         "endsAt": "Ends at",
+        "shippedAt": "Shipped at",
         "antiSniping": "Anti-sniping"
       },
       "actionsTitle": "Actions",
@@ -3143,13 +3145,17 @@
         "unnamed": "Unnamed customer",
         "noContact": "Winner contact details are not available.",
         "confirmReceipt": "Confirm receipt",
-        "confirmSuccess": "Receipt confirmed. The auction is now winner_confirmed."
+        "confirmSuccess": "Receipt confirmed. The auction is now winner_confirmed.",
+        "markShippedHint": "Mark the item as shipped once it has been dispatched to the winner.",
+        "markShipped": "Mark shipped",
+        "markShippedSuccess": "Auction marked as shipped."
       },
       "outcome": {
         "title": "Outcome",
         "draft": "This auction is still a draft.",
         "ended": "This auction has ended. Closing and winner selection are handled automatically in a later stage.",
         "winner_confirmed": "Payment receipt has been confirmed. Fulfil the order directly with the winner.",
+        "shipped": "The item has been shipped to the winner. The auction completes once the winner confirms receipt.",
         "completed": "This auction is completed.",
         "no_sale": "This auction ended with no sale.",
         "reserve_not_met": "The reserve price was not met, so there is no winner.",

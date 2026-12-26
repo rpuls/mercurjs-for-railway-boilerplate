@@ -20,6 +20,7 @@ import {
   useAuction,
   useCancelAuction,
   useConfirmAuctionReceipt,
+  useMarkAuctionShipped,
   useProduct,
 } from "../../../hooks/api"
 import { useDate } from "../../../hooks/use-date"
@@ -34,6 +35,7 @@ const READ_ONLY_OUTCOME_STATUSES = [
   "draft",
   "ended",
   "winner_confirmed",
+  "shipped",
   "completed",
   "no_sale",
   "reserve_not_met",
@@ -58,6 +60,8 @@ export const AuctionDetail = () => {
     useCancelAuction(id!)
   const { mutateAsync: confirmReceipt, isPending: isConfirming } =
     useConfirmAuctionReceipt(id!)
+  const { mutateAsync: markShipped, isPending: isMarkingShipped } =
+    useMarkAuctionShipped(id!)
 
   if (isLoading) {
     return (
@@ -125,6 +129,17 @@ export const AuctionDetail = () => {
       },
       onError: (confirmError) => {
         toast.error(t(getAuctionErrorKey(confirmError) as any))
+      },
+    })
+  }
+
+  const handleMarkShipped = async () => {
+    await markShipped(undefined, {
+      onSuccess: () => {
+        toast.success(t("auctions.detail.winner.markShippedSuccess"))
+      },
+      onError: (shippedError) => {
+        toast.error(t(getAuctionErrorKey(shippedError) as any))
       },
     })
   }
@@ -287,6 +302,15 @@ export const AuctionDetail = () => {
               </div>
             }
           />
+          {auction.shipped_at ? (
+            <SectionRow
+              title={t("auctions.detail.fields.shippedAt")}
+              value={getFullDate({
+                date: auction.shipped_at,
+                includeTime: true,
+              })}
+            />
+          ) : null}
           <SectionRow
             title={t("auctions.detail.fields.antiSniping")}
             value={
@@ -366,6 +390,29 @@ export const AuctionDetail = () => {
                 isLoading={isConfirming}
               >
                 {t("auctions.detail.winner.confirmReceipt")}
+              </Button>
+            </div>
+          </Container>
+        ) : null}
+
+        {auction.status === "winner_confirmed" ? (
+          <Container className="p-0">
+            <div className="flex flex-wrap items-start justify-between gap-4 px-6 py-4">
+              <div className="flex max-w-xl flex-col gap-y-1">
+                <Heading level="h2">
+                  {t("auctions.detail.winner.title")}
+                </Heading>
+                <Text size="small" className="text-ui-fg-subtle">
+                  {t("auctions.detail.winner.markShippedHint")}
+                </Text>
+              </div>
+              <Button
+                size="small"
+                variant="primary"
+                onClick={handleMarkShipped}
+                isLoading={isMarkingShipped}
+              >
+                {t("auctions.detail.winner.markShipped")}
               </Button>
             </div>
           </Container>

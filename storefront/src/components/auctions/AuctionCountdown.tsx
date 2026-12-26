@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react"
 import { getAuctionStrings } from "@/lib/auction-strings"
-import { formatCountdown, getCountdownParts } from "@/lib/auction-format"
+import {
+  auctionStatusLabel,
+  formatCountdown,
+  getCountdownParts,
+  isEndedOutcomeStatus,
+} from "@/lib/auction-format"
 
 export const AuctionCountdown = ({
   status,
@@ -59,6 +64,14 @@ export const AuctionCountdown = ({
     return (
       <span className={className} suppressHydrationWarning>
         {strings.detail.endsIn} {formatCountdown(parts, strings)}
+      </span>
+    )
+  }
+
+  if (isEndedOutcomeStatus(status)) {
+    return (
+      <span className={className} suppressHydrationWarning>
+        {auctionStatusLabel(status, strings)}
       </span>
     )
   }

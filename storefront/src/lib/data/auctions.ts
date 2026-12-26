@@ -5,6 +5,7 @@ import type {
   AuctionApiResult,
   AuctionBidResponse,
   AuctionCardView,
+  AuctionConfirmReceiptResponse,
   AuctionDetail,
   AuctionDetailResponse,
   AuctionListResponse,
@@ -258,6 +259,18 @@ export async function buyNow(
 ): Promise<AuctionApiResult<BuyNowResponse>> {
   return auctionFetch<BuyNowResponse>(
     `/store/auctions/${encodeURIComponent(auctionId)}/buy-now`,
+    {
+      method: "POST",
+      body: {},
+    }
+  )
+}
+
+export async function confirmAuctionReceipt(
+  auctionId: string
+): Promise<AuctionApiResult<AuctionConfirmReceiptResponse>> {
+  return auctionFetch<AuctionConfirmReceiptResponse>(
+    `/store/auctions/${encodeURIComponent(auctionId)}/confirm-receipt`,
     {
       method: "POST",
       body: {},

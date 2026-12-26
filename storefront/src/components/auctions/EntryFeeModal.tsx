@@ -60,13 +60,17 @@ export const EntryFeeModal = ({
   return (
     <Modal heading={strings.entryFee.title} onClose={onClose}>
       <div className="px-4 pb-4 space-y-4">
-        {status === "confirmed" && (
+        {(status === "confirmed" || status === "waived") && (
           <>
             <h3 className="heading-sm text-positive">
-              {strings.entryFee.confirmedTitle}
+              {status === "waived"
+                ? strings.entryFee.waivedTitle
+                : strings.entryFee.confirmedTitle}
             </h3>
             <p className="text-md text-secondary">
-              {strings.entryFee.confirmedMessage}
+              {status === "waived"
+                ? strings.entryFee.waivedMessage
+                : strings.entryFee.confirmedMessage}
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
               <Button className="w-full uppercase" onClick={onContinueToBid}>
@@ -108,12 +112,10 @@ export const EntryFeeModal = ({
           </>
         )}
 
-        {(status === "refunded" || status === "waived") && (
+        {status === "refunded" && (
           <>
             <p className="text-md text-secondary">
-              {status === "refunded"
-                ? strings.detail.entryFeeRefunded
-                : strings.detail.entryFeeWaived}
+              {strings.detail.entryFeeRefunded}
             </p>
             <Button
               variant="tonal"

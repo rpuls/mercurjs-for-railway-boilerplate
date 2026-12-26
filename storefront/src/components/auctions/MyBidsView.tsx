@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import Image from "next/image"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { Button } from "@/components/atoms"
@@ -10,10 +11,19 @@ import {
   getAuctionStrings,
   type AuctionStrings,
 } from "@/lib/auction-strings"
-import { formatEgp, paymentArrangementLabel } from "@/lib/auction-format"
-import { getWinnerContact, openDispute } from "@/lib/data/auctions"
+import {
+  auctionStatusLabel,
+  formatEgp,
+  paymentArrangementLabel,
+} from "@/lib/auction-format"
+import {
+  confirmAuctionReceipt,
+  getWinnerContact,
+  openDispute,
+} from "@/lib/data/auctions"
 import type {
   AuctionProduct,
+  AuctionStatus,
   EntryFeeStatus,
   MyBid,
   MyEntryFee,
@@ -133,8 +143,26 @@ const WonBidCard = ({
   const [disputeOpened, setDisputeOpened] = useState(false)
   const [disputeNotice, setDisputeNotice] = useState<string | null>(null)
   const [disputeError, setDisputeError] = useState<string | null>(null)
+  const [status, setStatus] = useState<AuctionStatus>(bid.auction.status)
+  const [receiptSubmitting, setReceiptSubmitting] = useState(false)
+  const [receiptError, setReceiptError] = useState<string | null>(null)
+  const router = useRouter()
 
   const title = product?.title || strings.myBids.productFallback
+
+  const confirmReceipt = async () => {
+    if (receiptSubmitting) return
+    setReceiptSubmitting(true)
+    setReceiptError(null)
+    const result = await confirmAuctionReceipt(bid.auction_id)
+    setReceiptSubmitting(false)
+    if (!result.ok) {
+      setReceiptError(getAuctionErrorMessage(strings, result.error.code))
+      return
+    }
+    setStatus(result.data.auction?.status ?? "completed")
+    router.refresh()
+  }
 
   const revealContact = async () => {
     setContactLoading(true)
@@ -217,6 +245,36 @@ const WonBidCard = ({
               : strings.detail.noShippingFee}
           </p>
         </div>
+      </div>
+
+      <div className="border rounded-sm p-3 space-y-2">
+        <p className="label-lg uppercase">{strings.myBids.auctionStatus}</p>
+        <p className="label-md text-primary">
+          {auctionStatusLabel(status, strings)}
+        </p>
+        {status === "shipped" && (
+          <p className="label-md text-secondary">
+            {strings.detail.shippedDetail}
+          </p>
+        )}
+        {(status === "winner_confirmed" || status === "shipped") && (
+          <div className="space-y-2">
+            <Button
+              type="button"
+              className="uppercase"
+              onClick={confirmReceipt}
+              loading={receiptSubmitting}
+              disabled={receiptSubmitting}
+            >
+              {receiptSubmitting
+                ? strings.detail.confirmingReceipt
+                : strings.detail.confirmReceipt}
+            </Button>
+            {receiptError && (
+              <p className="label-md text-negative">{receiptError}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="border rounded-sm p-3 space-y-2">

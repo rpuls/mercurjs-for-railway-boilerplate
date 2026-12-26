@@ -107,6 +107,8 @@ export const auctionStatusLabel = (
       return strings.detail.winnerPending
     case "winner_confirmed":
       return strings.detail.winnerConfirmed
+    case "shipped":
+      return strings.detail.shipped
     case "completed":
       return strings.detail.completed
     case "cancelled":
@@ -125,6 +127,7 @@ export const isEndedOutcomeStatus = (status: string): boolean => {
     "ended",
     "winner_pending",
     "winner_confirmed",
+    "shipped",
     "completed",
     "no_sale",
     "reserve_not_met",

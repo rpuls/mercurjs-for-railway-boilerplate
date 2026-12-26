@@ -24,6 +24,8 @@ export const auctionStatusColor = (status: string): BadgeColor => {
     case "winner_confirmed":
     case "completed":
       return "green"
+    case "shipped":
+      return "blue"
     case "reserve_not_met":
       return "orange"
     case "cancelled":
