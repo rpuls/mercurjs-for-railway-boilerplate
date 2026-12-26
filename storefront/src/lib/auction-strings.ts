@@ -84,6 +84,11 @@ const EN = {
     winnerResult: "Auction result",
     winnerPending: "Winner selected — awaiting seller confirmation.",
     winnerConfirmed: "Winner confirmed — the seller is preparing the order.",
+    shipped: "Shipped",
+    shippedDetail:
+      "The seller has dispatched the item. Confirm receipt once it arrives.",
+    confirmReceipt: "Confirm receipt",
+    confirmingReceipt: "Confirming receipt...",
     completed: "Auction completed.",
     cancelled: "Auction cancelled — entry fees are refunded.",
     noSale: "Auction ended with no sale.",
@@ -139,6 +144,8 @@ const EN = {
     confirmedTitle: "Entry fee confirmed",
     confirmedMessage: "Your entry fee is confirmed. You can now place your bid.",
     continueToBid: "Continue to bid",
+    waivedTitle: "Entry fee waived",
+    waivedMessage: "Your entry fee is waived. You can now place your bid.",
     close: "Close",
   },
   bidModal: {
@@ -226,6 +233,7 @@ const EN = {
     feeAmount: "Amount: {amount}",
     vatAmount: "Includes VAT: {amount}",
     auctionLabel: "Auction",
+    auctionStatus: "Auction status",
     productFallback: "Auction item",
   },
   errors: {
@@ -246,6 +254,9 @@ const EN = {
     invalid_amount: "Enter a valid whole EGP amount.",
     not_found: "This information is not available.",
     auction_not_found: "Auction not found.",
+    not_winner: "Only the auction winner can confirm receipt.",
+    invalid_auction_status:
+      "This action is not available for the auction's current status.",
     network: "Something went wrong. Please try again.",
     default: "Something went wrong. Please try again.",
   },
@@ -336,6 +347,11 @@ const AR: DeepString<typeof EN> = {
     winnerResult: "نتيجة المزاد",
     winnerPending: "تم اختيار الفائز — بانتظار تأكيد البائع.",
     winnerConfirmed: "تم تأكيد الفائز — البائع يجهز الطلب.",
+    shipped: "تم الشحن",
+    shippedDetail:
+      "أرسل البائع المنتج. أكّد الاستلام بمجرد وصوله.",
+    confirmReceipt: "تأكيد الاستلام",
+    confirmingReceipt: "جاري تأكيد الاستلام...",
     completed: "اكتمل المزاد.",
     cancelled: "تم إلغاء المزاد — تُسترد رسوم الدخول.",
     noSale: "انتهى المزاد بدون بيع.",
@@ -391,6 +407,8 @@ const AR: DeepString<typeof EN> = {
     confirmedTitle: "تم تأكيد رسوم الدخول",
     confirmedMessage: "تم تأكيد رسوم الدخول. يمكنك الآن تقديم مزايدتك.",
     continueToBid: "المتابعة للمزايدة",
+    waivedTitle: "رسوم الدخول معفاة",
+    waivedMessage: "تم إعفاء رسوم الدخول. يمكنك الآن تقديم مزايدتك.",
     close: "إغلاق",
   },
   bidModal: {
@@ -477,6 +495,7 @@ const AR: DeepString<typeof EN> = {
     feeAmount: "المبلغ: {amount}",
     vatAmount: "يشمل الضريبة: {amount}",
     auctionLabel: "المزاد",
+    auctionStatus: "حالة المزاد",
     productFallback: "منتج المزاد",
   },
   errors: {
@@ -495,6 +514,8 @@ const AR: DeepString<typeof EN> = {
     invalid_amount: "أدخل مبلغاً صحيحاً بالجنيه المصري.",
     not_found: "هذه المعلومة غير متاحة.",
     auction_not_found: "المزاد غير موجود.",
+    not_winner: "يمكن للفائز بالمزاد فقط تأكيد الاستلام.",
+    invalid_auction_status: "هذا الإجراء غير متاح لحالة المزاد الحالية.",
     network: "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
     default: "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
   },

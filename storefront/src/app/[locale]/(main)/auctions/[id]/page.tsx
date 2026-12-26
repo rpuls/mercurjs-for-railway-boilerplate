@@ -121,9 +121,13 @@ export default async function AuctionDetailPage({
   if (
     customer &&
     isEndedOutcomeStatus(auction.status) &&
-    ["ended", "winner_pending", "winner_confirmed", "completed"].includes(
-      auction.status
-    )
+    [
+      "ended",
+      "winner_pending",
+      "winner_confirmed",
+      "shipped",
+      "completed",
+    ].includes(auction.status)
   ) {
     const contactResult = await getWinnerContact(auction.id)
     if (contactResult.ok) {

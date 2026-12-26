@@ -5,6 +5,7 @@ export type AuctionStatus =
   | "ended"
   | "winner_pending"
   | "winner_confirmed"
+  | "shipped"
   | "completed"
   | "no_sale"
   | "reserve_not_met"
@@ -64,6 +65,14 @@ export interface AuctionListResponse {
 
 export interface AuctionDetailResponse {
   auction: AuctionDetail
+}
+
+export interface AuctionConfirmReceiptResponse {
+  auction: {
+    id: string
+    status: AuctionStatus
+    [key: string]: unknown
+  }
 }
 
 export interface AuctionBidResponse {

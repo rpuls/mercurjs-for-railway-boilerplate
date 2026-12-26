@@ -11234,6 +11234,9 @@
             "winner_confirmed": {
               "type": "string"
             },
+            "shipped": {
+              "type": "string"
+            },
             "completed": {
               "type": "string"
             },
@@ -11254,6 +11257,7 @@
             "ended",
             "winner_pending",
             "winner_confirmed",
+            "shipped",
             "completed",
             "no_sale",
             "reserve_not_met",
@@ -11669,6 +11673,9 @@
                 "endsAt": {
                   "type": "string"
                 },
+                "shippedAt": {
+                  "type": "string"
+                },
                 "antiSniping": {
                   "type": "string"
                 }
@@ -11684,6 +11691,7 @@
                 "shippingFee",
                 "startsAt",
                 "endsAt",
+                "shippedAt",
                 "antiSniping"
               ],
               "additionalProperties": false
@@ -11735,6 +11743,15 @@
                 },
                 "confirmSuccess": {
                   "type": "string"
+                },
+                "markShippedHint": {
+                  "type": "string"
+                },
+                "markShipped": {
+                  "type": "string"
+                },
+                "markShippedSuccess": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -11746,7 +11763,10 @@
                 "unnamed",
                 "noContact",
                 "confirmReceipt",
-                "confirmSuccess"
+                "confirmSuccess",
+                "markShippedHint",
+                "markShipped",
+                "markShippedSuccess"
               ],
               "additionalProperties": false
             },
@@ -11763,6 +11783,9 @@
                   "type": "string"
                 },
                 "winner_confirmed": {
+                  "type": "string"
+                },
+                "shipped": {
                   "type": "string"
                 },
                 "completed": {
@@ -11783,6 +11806,7 @@
                 "draft",
                 "ended",
                 "winner_confirmed",
+                "shipped",
                 "completed",
                 "no_sale",
                 "reserve_not_met",

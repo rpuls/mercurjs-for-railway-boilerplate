@@ -6,6 +6,7 @@ import { Button } from "@/components/atoms"
 import { ProductGallery } from "@/components/organisms"
 import {
   formatAuctionString,
+  getAuctionErrorMessage,
   getAuctionStrings,
 } from "@/lib/auction-strings"
 import {
@@ -17,6 +18,7 @@ import {
   paymentArrangementLabel,
 } from "@/lib/auction-format"
 import {
+  confirmAuctionReceipt,
   getAuctionDetail,
   getWinnerContact,
 } from "@/lib/data/auctions"
@@ -69,6 +71,8 @@ export const AuctionDetailClient = ({
   const [winnerIsCurrentUser, setWinnerIsCurrentUser] = useState(
     Boolean(initialWinnerContact)
   )
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false)
+  const [receiptError, setReceiptError] = useState<string | null>(null)
   const contactLoadingRef = useRef(false)
   const contactStatusRef = useRef<string | null>(
     isEndedOutcomeStatus(initialAuction.status) ? initialAuction.status : null
@@ -132,6 +136,7 @@ export const AuctionDetailClient = ({
         "ended",
         "winner_pending",
         "winner_confirmed",
+        "shipped",
         "completed",
       ]
       if (
@@ -161,8 +166,9 @@ export const AuctionDetailClient = ({
 
   const entryFeeBlocked =
     entryFeeStatus === "pending_confirmation" ||
-    entryFeeStatus === "refunded" ||
-    entryFeeStatus === "waived"
+    entryFeeStatus === "refunded"
+  const entryFeeAllowsBidding =
+    entryFeeStatus === "confirmed" || entryFeeStatus === "waived"
 
   const openBidFlow = () => {
     if (!customer) {
@@ -170,7 +176,7 @@ export const AuctionDetailClient = ({
       return
     }
     if (!isLiveOpen || entryFeeBlocked) return
-    if (entryFeeStatus !== "confirmed") {
+    if (!entryFeeAllowsBidding) {
       setPostEntryFeeAction("bid")
       setActiveModal("entryFee")
       return
@@ -184,7 +190,7 @@ export const AuctionDetailClient = ({
       return
     }
     if (!buyNowAvailable || entryFeeBlocked) return
-    if (entryFeeStatus !== "confirmed") {
+    if (!entryFeeAllowsBidding) {
       setPostEntryFeeAction("buyNow")
       setActiveModal("entryFee")
       return
@@ -242,6 +248,31 @@ export const AuctionDetailClient = ({
     void refreshDetail()
   }
 
+  const handleConfirmReceipt = async () => {
+    if (confirmingReceipt) return
+    setConfirmingReceipt(true)
+    setReceiptError(null)
+    const result = await confirmAuctionReceipt(auctionId)
+    setConfirmingReceipt(false)
+    if (!result.ok) {
+      setReceiptError(getAuctionErrorMessage(strings, result.error.code))
+      if (result.error.code === "invalid_auction_status") {
+        await refreshDetail()
+      }
+      return
+    }
+    const nextStatus = result.data.auction?.status ?? "completed"
+    setAuction((previous) => {
+      const updated: AuctionDetail = {
+        ...previous,
+        status: nextStatus,
+      }
+      auctionRef.current = updated
+      return updated
+    })
+    await refreshDetail()
+  }
+
   const title = product?.title || strings.detail.productFallback
   const sellerName = product?.seller?.name || strings.detail.sellerFallback
   const condition = extractCondition(product?.description)
@@ -293,6 +324,7 @@ export const AuctionDetailClient = ({
     const heading =
       status === "winner_pending" ||
       status === "winner_confirmed" ||
+      status === "shipped" ||
       status === "completed"
         ? winnerIsCurrentUser
           ? strings.detail.youWon
@@ -303,6 +335,8 @@ export const AuctionDetailClient = ({
         ? strings.detail.winnerPending
         : status === "winner_confirmed"
         ? strings.detail.winnerConfirmed
+        : status === "shipped"
+        ? strings.detail.shippedDetail
         : status === "completed"
         ? strings.detail.completed
         : status === "cancelled"
@@ -316,22 +350,50 @@ export const AuctionDetailClient = ({
     return (
       <div className="border rounded-sm p-4 space-y-3 bg-secondary">
         <div>
+          <p className="label-sm uppercase text-secondary">
+            {auctionStatusLabel(status, strings)}
+          </p>
           <p className="label-lg uppercase">{heading}</p>
           <p className="text-md text-secondary">{detail}</p>
           {winnerIsCurrentUser &&
-            ["winner_pending", "winner_confirmed", "completed"].includes(
-              status
-            ) && (
+            [
+              "winner_pending",
+              "winner_confirmed",
+              "shipped",
+              "completed",
+            ].includes(status) && (
               <p className="label-md text-positive pt-1">
                 {strings.detail.winnerPosition}
               </p>
             )}
         </div>
         {winnerIsCurrentUser &&
-          ["winner_pending", "winner_confirmed", "completed"].includes(
-            status
-          ) &&
+          [
+            "winner_pending",
+            "winner_confirmed",
+            "shipped",
+            "completed",
+          ].includes(status) &&
           renderWinnerContact()}
+        {winnerIsCurrentUser &&
+          (status === "winner_confirmed" || status === "shipped") && (
+            <div className="space-y-2">
+              <Button
+                type="button"
+                className="w-full sm:w-auto uppercase"
+                onClick={handleConfirmReceipt}
+                loading={confirmingReceipt}
+                disabled={confirmingReceipt}
+              >
+                {confirmingReceipt
+                  ? strings.detail.confirmingReceipt
+                  : strings.detail.confirmReceipt}
+              </Button>
+              {receiptError && (
+                <p className="label-md text-negative">{receiptError}</p>
+              )}
+            </div>
+          )}
       </div>
     )
   }
@@ -341,15 +403,15 @@ export const AuctionDetailClient = ({
     (Boolean(customer) &&
       (entryFeeBlocked || (!isLiveOpen && !isScheduled)))
 
-  const bidButtonLabel = !isLiveOpen
-    ? isScheduled
-      ? strings.detail.biddingStartsSoon
-      : strings.detail.auctionEndedPending
-    : !customer
-    ? strings.detail.signInToBid
-    : entryFeeStatus === "pending_confirmation"
-    ? strings.detail.placeBid
-    : strings.detail.placeBid
+  const bidButtonLabel = isLiveOpen
+    ? !customer
+      ? strings.detail.signInToBid
+      : strings.detail.placeBid
+    : isScheduled
+    ? strings.detail.biddingStartsSoon
+    : endedAwaitingClose
+    ? strings.detail.auctionEndedPending
+    : auctionStatusLabel(auction.status, strings)
 
   const buyNowDisabled =
     !isLiveOpen || (Boolean(customer) && entryFeeBlocked)
@@ -484,7 +546,11 @@ export const AuctionDetailClient = ({
                     ? strings.detail.ended
                     : strings.detail.endsIn}
                 </p>
-                {!isEndedOutcomeStatus(auction.status) && (
+                {isEndedOutcomeStatus(auction.status) ? (
+                  <p className="label-md text-primary">
+                    {auctionStatusLabel(auction.status, strings)}
+                  </p>
+                ) : (
                   <p className="label-md text-primary">
                     <AuctionCountdown
                       status={auction.status}

@@ -11,7 +11,10 @@ import { AuctionCard } from "./AuctionCard"
 const sortPageCards = (cards: AuctionCardView[]) => {
   const live = cards.filter((card) => card.status === "live")
   const scheduled = cards.filter((card) => card.status === "scheduled")
-  return [...live, ...scheduled]
+  const ended = cards.filter(
+    (card) => card.status !== "live" && card.status !== "scheduled"
+  )
+  return [...live, ...scheduled, ...ended]
 }
 
 export const AuctionsGrid = ({
